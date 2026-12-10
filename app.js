@@ -22,6 +22,11 @@
   const icon = (c) => (SUBJ_ICON[c] ? `<span class="subj-icon" aria-hidden="true">${SUBJ_ICON[c]}</span>` : "");
   // Everything unlocked (all-free build): no Unlock button in the menu.
   if (PRO.full) { const nu = document.getElementById("navUnlock"); if (nu) nu.remove(); }
+  // Google Play build (config.js STORE_BUILD = true, set by the deploy workflow for the .aab only):
+  // Play updates the app itself and does not allow in-app donation links outside Play billing,
+  // so the APK update check and the Donate screen are left out.
+  const STORE_BUILD = !!self.STORE_BUILD;
+  if (STORE_BUILD) document.querySelectorAll('[data-go="donate"]').forEach((el) => el.remove());
 
   // ---------- storage ----------
   function load() {
@@ -1347,6 +1352,8 @@
   const APP_VERSION = window.APP_VERSION || "0.0.0";
   const verEl = document.getElementById("ver");
   if (verEl) verEl.textContent = `v${APP_VERSION}${IS_APK ? " (Android)" : ""}`;
+  const privacy = document.getElementById("privacyLink");
+  if (privacy && IS_APK) privacy.href = "https://markybadz.github.io/arkipasa/privacy/";
   const newer = (a, b) => { // is version a newer than b?
     const pa = String(a).replace(/^v/, "").split(".").map(Number), pb = String(b).replace(/^v/, "").split(".").map(Number);
     for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
@@ -1380,7 +1387,7 @@
 
   refreshPro();
   if (IS_APK) {
-    checkApkUpdate();
+    if (!STORE_BUILD) checkApkUpdate();
   } else if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").then((reg) => {
       const offer = (w) => showUpdate("A new version of ArkiPasa is ready.", "Refresh", () => w.postMessage("skipWaiting"));

@@ -7,3 +7,4 @@ self.BUY_GUMROAD_URL = "";   // Gumroad product page
 self.BUY_FACEBOOK_URL = "";  // Facebook page for GCash / Maya orders
 self.PRICE_TEXT = "";        // e.g. "₱499, one-time"
 self.PRO_COUNTS = null;      // filled in by the build
+self.STORE_BUILD = false;    // true only in the Google Play (.aab) build: no APK update check, no Donate screen

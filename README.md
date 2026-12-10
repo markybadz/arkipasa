@@ -51,6 +51,17 @@ To ship an update, bump `version.js` and push to `main`. Open websites show "A n
 
 iPhone/iPad: `install/ArkiPasa-iOS.mobileconfig` adds a Home Screen icon for the site (the build points it at `SITE_URL`). A real `.ipa` would need a paid Apple Developer account.
 
+## Google Play
+
+Every push to main also builds **ArkiPasa.aab**, an Android App Bundle for Google Play, signed with the same key as the APK (alias `arkipasa`, repo secrets `ANDROID_KEYSTORE_B64` / `ANDROID_KEYSTORE_PASSWORD`). Play uses that key as the upload key. Download it from the workflow run's artifacts (Actions > Build and deploy > the latest run > `ArkiPasa-play-aab-…`).
+
+- **versionCode** is the workflow run number, so every build is higher than the last. versionName comes from `version.js`.
+- **targetSdk** comes from the Capacitor template (37 with Capacitor 9). The build fails if it is below 36, Google Play's minimum since 31 Aug 2026.
+- The .aab is built with `STORE_BUILD = true` in config.js: no APK update check (Play updates the app) and no Donate screen (Play requires Play billing for in-app tips). The APK and the website are unchanged.
+- Submit the all-free build only: in paid mode the unlock screen links Gumroad and GCash, which Play does not allow.
+- Privacy policy: `privacy/index.html`, live at https://markybadz.github.io/arkipasa/privacy/
+- Pull requests run the same build (APK and .aab) to check it, and publish nothing.
+
 ## Content rules
 
 Only original problems and generated ones. Nothing is copied or paraphrased from commercial reviewers. Problem types seen in past boards may be used with new wording and numbers, and every computed answer is worked out by script (the Python generators are kept outside the repo, in the project files `question-generators/`). Reference PDFs are never committed; users can keep their own on the My PDFs tab, stored only on their phone.
