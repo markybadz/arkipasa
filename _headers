@@ -1,0 +1,7 @@
+/api/*
+  Cache-Control: no-store
+/admin/*
+  X-Robots-Tag: noindex
+  Cache-Control: no-store
+/install/*.apk
+  Content-Type: application/vnd.android.package-archive

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Install ArkiPasa</title>
+  <meta name="theme-color" content="#a8492a" />
+  <link rel="icon" href="../icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .os { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .os .card { display: flex; flex-direction: column; gap: 10px; }
+    .os .card.mine { border-color: var(--accent); outline: 2px solid var(--accent); }
+    .os h3 { margin: 0; }
+    .os ol { margin: 0; padding-left: 20px; }
+    .os li { margin: 4px 0; }
+    .os .btn { text-align: center; text-decoration: none; }
+    .note { font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand"><a href="../" style="color:inherit;text-decoration:none">ArkiPasa</a></h1>
+    <nav><a class="link" href="../">Open the app</a></nav>
+  </header>
+  <main>
+    <h2>Install ArkiPasa</h2>
+    <p class="sub">Free, no app store needed. Both versions work offline and include all questions. <span id="ver"></span></p>
+
+    <div class="os">
+      <section class="card" id="android">
+        <h3>🤖 Android (any brand)</h3>
+        <a class="btn" href="https://github.com/markybadz/arkipasa/releases/latest/download/ArkiPasa.apk">Download for Android (.apk)</a>
+        <ol>
+          <li>Tap the button and download <strong>ArkiPasa.apk</strong>.</li>
+          <li>Open the downloaded file.</li>
+          <li>If asked, allow your browser to <strong>install unknown apps</strong>, then tap <strong>Install</strong>.</li>
+        </ol>
+        <p class="muted note">Samsung, Xiaomi, Oppo, Vivo, realme, Huawei and other Android phones.</p>
+      </section>
+
+      <section class="card" id="ios">
+        <h3>🍎 iPhone / iPad</h3>
+        <a class="btn" href="ArkiPasa-iOS.mobileconfig">Download for iPhone (.mobileconfig)</a>
+        <ol>
+          <li>Open this page in <strong>Safari</strong> and tap the button, then <strong>Allow</strong>.</li>
+          <li>Go to <strong>Settings → Profile Downloaded</strong> (near the top) and tap <strong>Install</strong>.</li>
+          <li>The <strong>ArkiPasa</strong> icon appears on your Home Screen.</li>
+        </ol>
+        <p class="muted note">Settings will label the profile "Not Verified". That's expected: it only adds the Home Screen icon and changes no settings. You can remove it any time in Settings → General → VPN &amp; Device Management.</p>
+        <p class="muted note"><strong>Or without a profile:</strong> open <a href="../">the app</a> in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
+      </section>
+    </div>
+
+    <div class="card">
+      <h3 class="grp">Why no App Store / .ipa for iPhone?</h3>
+      <p class="muted note">Apple only lets iPhones install app files from the App Store, which needs a paid Apple Developer account. The Home Screen version above is the same app and works offline.</p>
+    </div>
+  </main>
+  <footer class="foot">ArkiPasa: Architect Board Exam Reviewer</footer>
+  <script src="../version.js"></script>
+  <script>
+    document.getElementById("ver").textContent = "Current version: v" + (window.APP_VERSION || "");
+    const ua = navigator.userAgent;
+    const mine = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /android/i.test(ua) ? "android" : null;
+    if (mine) {
+      const el = document.getElementById(mine);
+      el.classList.add("mine");
+      el.parentNode.prepend(el);
+    }
+  </script>
+</body>
+</html>

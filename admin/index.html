@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>ArkiPasa: seller tools</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    textarea { width: 100%; min-height: 10rem; font-family: ui-monospace, monospace; font-size: 1rem; }
+    .codes { white-space: pre-wrap; font-family: ui-monospace, monospace; }
+    .row input { flex: 1; }
+  </style>
+</head>
+<body>
+  <header class="topbar"><h1 style="margin:0"><a class="brand" href="../">ArkiPasa</a></h1><nav><span class="muted">Seller tools</span></nav></header>
+  <main id="app">
+    <h2>Unlock codes</h2>
+    <p class="sub">For codes you sell by GCash or Maya. Gumroad buyers get their license key from Gumroad and enter it in the app the same way.</p>
+    <div class="card">
+      <label class="row">Admin password <input id="pw" type="password" autocomplete="current-password" /></label>
+    </div>
+    <div class="card">
+      <h3 class="grp">Make new codes</h3>
+      <label class="row">How many <input id="count" type="number" min="1" max="200" value="1" /></label>
+      <label class="row">Note (buyer name, GCash ref no.) <input id="note" type="text" maxlength="200" /></label>
+      <div class="actions"><button class="btn" id="make">Make codes</button></div>
+      <div id="made"></div>
+    </div>
+    <div class="card">
+      <h3 class="grp">Look up a code</h3>
+      <label class="row">Code or Gumroad license key <input id="code" type="text" autocapitalize="characters" /></label>
+      <div class="actions">
+        <button class="btn ghost" id="check">Check</button>
+        <button class="btn ghost" id="reset">Clear its phones</button>
+        <button class="btn ghost" id="revoke">Turn off</button>
+        <button class="btn ghost" id="restore">Turn back on</button>
+      </div>
+      <div id="out" class="muted"></div>
+    </div>
+  </main>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    async function call(action, extra) {
+      const r = await fetch("../api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: $("#pw").value, action, ...extra }) });
+      const d = await r.json().catch(() => ({ error: "Server error " + r.status }));
+      if (!r.ok) throw new Error(d.error || "Error " + r.status);
+      return d;
+    }
+    const when = (t) => new Date(t).toLocaleString();
+    function show(d) {
+      const r = d.record;
+      if (d.valid === false) return "<p>Not a valid code.</p>";
+      if (!r) return `<p>${d.valid ? "Valid code, not used yet." : "No record yet. A Gumroad key is checked with Gumroad when it is entered in the app."}</p>`;
+      return `<p>${r.revoked ? "<strong>Turned off.</strong> " : ""}${esc(r.kind === "gumroad" ? "Gumroad key" : "Own code")}${r.note ? " · " + esc(r.note) : ""} · made ${when(r.created)}</p>
+        <p>Phones: ${r.devices.length} of ${d.maxDevices || "?"}${r.devices.map((x) => `<br>· first used ${when(x.t)}`).join("")}</p>`;
+    }
+    $("#make").onclick = async () => {
+      try {
+        const d = await call("make", { count: $("#count").value, note: $("#note").value });
+        $("#made").innerHTML = `<p>Copy and send one code per buyer. Each works on up to ${d.maxDevices} phones.</p><textarea readonly>${d.codes.join("\n")}</textarea>` +
+          (d.kv ? "" : `<p class="muted small">The UNLOCKS KV binding is not set, so phone limits and turning codes off do not work yet.</p>`);
+        $("#made textarea").select();
+      } catch (e) { $("#made").textContent = e.message; }
+    };
+    for (const a of ["check", "reset", "revoke", "restore"]) {
+      $("#" + a).onclick = async () => {
+        try { const d = await call(a, { code: $("#code").value }); $("#out").innerHTML = (a === "check" ? "" : "<p>Done.</p>") + show(d); }
+        catch (e) { $("#out").textContent = e.message; }
+      };
+    }
+  </script>
+</body>
+</html>

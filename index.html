@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ArkiPasa: Architect Board Exam Reviewer</title>
+  <meta name="theme-color" content="#a8492a" />
+  <meta name="description" content="Practice questions and mock exams for the Philippine Architect Licensure Exam (ALE)." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ArkiPasa" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1 style="margin:0"><button class="brand" data-go="home">ArkiPasa</button></h1>
+    <nav>
+      <button class="link" data-go="home">Home</button>
+      <button class="link" data-go="daily">Daily</button>
+      <button class="link" data-go="notes">Notes</button>
+      <button class="link" data-go="stats">Progress</button>
+      <button class="link" data-go="exam">Exam info</button>
+      <button class="link" data-go="refs">My PDFs</button>
+      <button class="link" data-go="unlock" id="navUnlock">Unlock</button>
+      <button class="link" data-go="donate">Donate</button>
+    </nav>
+  </header>
+
+  <main id="app"></main>
+
+  <footer class="foot">Practice questions for the Philippine Architect Licensure Exam. <button class="link" data-go="donate">Support this app ♥</button> <span id="ver"></span></footer>
+
+  <script src="version.js"></script>
+  <script src="config.js"></script>
+  <script src="data/questions.js"></script>
+  <script src="data/questions-web.js"></script>
+  <script src="data/gen-engine.js"></script>
+  <script src="data/generators.js"></script>
+  <script src="data/notes.js"></script>
+  <script src="data/diagrams.js"></script>
+  <script src="data/notes-view.js"></script>
+  <script src="data/donate.js"></script>
+  <script src="data/pro-loader.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

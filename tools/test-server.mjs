@@ -1,0 +1,54 @@
+const root = process.argv[2];
+const { onRequestPost: unlock } = await import(root + "/functions/api/unlock.js");
+const { onRequestGet: pro } = await import(root + "/functions/api/pro.js");
+const { onRequestPost: admin } = await import(root + "/functions/api/admin.js");
+const store = new Map();
+const KV = { get: async (k, t) => (store.has(k) ? (t === "json" ? JSON.parse(store.get(k)) : store.get(k)) : null), put: async (k, v) => store.set(k, v) };
+const env = { CODE_SECRET: "test-secret-123", ADMIN_PASSWORD: "pw", UNLOCKS: KV, MAX_DEVICES: "2" };
+const post = (fn, body, e = env) => fn({ request: new Request("https://x/api", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }), env: e });
+const j = async (r) => [r.status, await r.json()];
+let assert = (c, m) => { if (!c) { console.log("FAIL", m); process.exitCode = 1; } else console.log("ok  ", m); };
+
+assert((await j(await post(admin, { password: "nope", action: "make" })))[0] === 401, "admin wrong password");
+const [s1, made] = await j(await post(admin, { password: "pw", action: "make", count: 3, note: "Juan GCash 123" }));
+assert(s1 === 200 && made.codes.length === 3 && /^AP(-[2-9A-Z]{4}){4}$/.test(made.codes[0]), "make codes " + made.codes[0]);
+const code = made.codes[0];
+const [s2, u1] = await j(await post(unlock, { code: code.toLowerCase().replace(/-/g, " "), device: "dev1" }));
+assert(s2 === 200 && u1.token, "unlock with lowercase/spaces");
+const bad = code.slice(0, -1) + (code.endsWith("A") ? "B" : "A");
+assert((await j(await post(unlock, { code: bad, device: "dev1" })))[0] === 403, "tampered code rejected");
+assert((await j(await post(unlock, { code, device: "dev2" })))[0] === 200, "second device ok");
+assert((await j(await post(unlock, { code, device: "dev1" })))[0] === 200, "same device again ok");
+assert((await j(await post(unlock, { code, device: "dev3" })))[0] === 403, "third device blocked (limit 2)");
+const get = (tok, e = env) => pro({ request: new Request("https://x/api/pro", { headers: { Authorization: "Bearer " + tok } }), env: e });
+let r = await get(u1.token);
+const txt = await r.text();
+assert(r.status === 200 && txt.includes("window.QUESTIONS.push"), "pro bundle served, " + txt.length + " bytes");
+assert((await get(u1.token.slice(0, -2) + "xx")).status === 401, "forged token rejected");
+assert((await get("garbage")).status === 401, "garbage token rejected");
+const [, chk] = await j(await post(admin, { password: "pw", action: "check", code }));
+assert(chk.valid && chk.record.devices.length === 2 && chk.record.note === "Juan GCash 123", "check shows 2 phones and note");
+await post(admin, { password: "pw", action: "revoke", code });
+assert((await get(u1.token)).status === 403, "revoked token blocked");
+assert((await j(await post(unlock, { code, device: "dev1" })))[0] === 403, "revoked code can't unlock");
+await post(admin, { password: "pw", action: "restore", code });
+await post(admin, { password: "pw", action: "reset", code });
+assert((await get(u1.token)).status === 403, "after reset old phone must re-enter code");
+assert((await j(await post(unlock, { code, device: "dev9" })))[0] === 200, "after reset new phone works");
+// no KV: codes still work
+const env2 = { CODE_SECRET: env.CODE_SECRET, ADMIN_PASSWORD: "pw" };
+const [s3, u3] = await j(await post(unlock, { code: made.codes[1], device: "a" }, env2));
+assert(s3 === 200 && (await get(u3.token, env2)).status === 200, "works without KV");
+// Gumroad
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, opt) => {
+  const key = new URLSearchParams(opt.body).get("license_key");
+  const ok = key === "AAAA1111-BBBB2222-CCCC3333-DDDD4444", ref = key === "REFUNDED-0000-0000-0000";
+  return new Response(JSON.stringify(ok ? { success: true, purchase: { email: "x" } } : ref ? { success: true, purchase: { refunded: true } } : { success: false }));
+};
+const envG = { ...env, GUMROAD_PRODUCT_ID: "prod123" };
+assert((await j(await post(unlock, { code: "AAAA1111-BBBB2222-CCCC3333-DDDD4444", device: "g1" }, envG)))[0] === 200, "gumroad key ok");
+assert((await j(await post(unlock, { code: "REFUNDED-0000-0000-0000", device: "g1" }, envG)))[0] === 403, "refunded gumroad key blocked");
+assert((await j(await post(unlock, { code: "ZZZZ", device: "g1" }, envG)))[0] === 403, "random text blocked");
+assert((await j(await post(unlock, { code: "AAAA1111-BBBB2222-CCCC3333-DDDD4444", device: "g1" }, env)))[0] === 403, "gumroad key rejected when product id not set");
+globalThis.fetch = realFetch;

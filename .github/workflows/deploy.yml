@@ -1,0 +1,158 @@
+name: Build and deploy
+
+# Two modes, chosen by the repo variable PAID_MODE:
+#   not set (default) = ALL FREE: the repo itself is the website (GitHub Pages from main), every question is
+#     unlocked, and the APK (also with every question) is published to GitHub Releases. No Cloudflare needed.
+#   PAID_MODE = true  = FREE + PAID: the steps below build the free site and paid bundle and publish them to
+#     Cloudflare Pages (see README > Free and full versions). The repo must then be private.
+
+# On every push to main: build the free site and the paid bundle (tools/build.mjs), build the Android
+# APK from the free site, then publish everything to Cloudflare Pages. The paid questions only ever
+# reach Cloudflare inside the /api/pro function, never as a public file.
+#
+# Needs (GitHub repo > Settings > Secrets and variables > Actions):
+#   secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, ADMIN_PASSWORD, ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD
+#   variables (all optional): BUY_GUMROAD_URL, BUY_FACEBOOK_URL, PRICE_TEXT, GUMROAD_PRODUCT_ID, MAX_DEVICES,
+#              SITE_URL (only for a custom domain; the pages.dev address is found automatically),
+#              CF_PAGES_PROJECT (default arkipasa)
+# tools/cloudflare-setup.mjs creates the Pages project, the KV namespace and the server secrets itself.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["README.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write  # publishing the APK as a GitHub release
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      PAID_MODE: ${{ vars.PAID_MODE == 'true' }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      BUY_GUMROAD_URL: ${{ vars.BUY_GUMROAD_URL }}
+      BUY_FACEBOOK_URL: ${{ vars.BUY_FACEBOOK_URL }}
+      PRICE_TEXT: ${{ vars.PRICE_TEXT }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # The ubuntu-latest runner ships with the Android SDK (ANDROID_HOME), so no setup action is needed.
+      - name: Check Android SDK
+        run: ls "$ANDROID_HOME/build-tools" | sort -V | tail -3
+
+      - name: Set up Cloudflare (project, KV storage, server secrets)
+        if: env.PAID_MODE == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          GUMROAD_PRODUCT_ID: ${{ vars.GUMROAD_PRODUCT_ID }}
+          MAX_DEVICES: ${{ vars.MAX_DEVICES }}
+          PROJECT: ${{ vars.CF_PAGES_PROJECT || 'arkipasa' }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Cloudflare secrets are not set, so nothing will be published. See README > Deploying."
+            exit 0
+          fi
+          node tools/cloudflare-setup.mjs
+
+      - name: Build free site and paid bundle
+        run: node tools/build.mjs
+
+      - name: Test the unlock server
+        run: node tools/test-server.mjs "$PWD"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Copy the app into www/ (free site in paid mode, everything in all-free mode)
+        run: if [ "$PAID_MODE" = "true" ]; then npm run build:web; else npm run build:web:full; fi
+
+      - name: Create Android project
+        run: |
+          npx cap add android
+          npx capacitor-assets generate --android
+          npx cap sync android
+
+      - name: Set version from version.js
+        run: |
+          VERSION=$(grep -oE 'APP_VERSION = "[^"]+"' version.js | cut -d'"' -f2)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          sed -i "s/versionCode [0-9]*/versionCode ${GITHUB_RUN_NUMBER}/; s/versionName \"[^\"]*\"/versionName \"${VERSION}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          # Use the saved key if one is set as a repo secret, so phones can update in place.
+          # Otherwise make a fresh key for this build.
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/release.jks
+          else
+            keytool -genkeypair -v -keystore android/app/release.jks -alias arkipasa \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass arkipasa -keypass arkipasa -dname "CN=ArkiPasa"
+          fi
+
+      - name: Build signed APK
+        env:
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'arkipasa' }}
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          "$ANDROID_HOME/build-tools/$BT/zipalign" -f 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$ANDROID_HOME/build-tools/$BT/apksigner" sign --ks app/release.jks --ks-key-alias arkipasa \
+            --ks-pass "pass:$STORE_PASS" --key-pass "pass:$STORE_PASS" --out ../ArkiPasa.apk aligned.apk
+          "$ANDROID_HOME/build-tools/$BT/apksigner" verify ../ArkiPasa.apk
+          if [ "$PAID_MODE" = "true" ]; then cp ../ArkiPasa.apk ../dist/install/ArkiPasa.apk; fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ArkiPasa-apk
+          path: ArkiPasa.apk
+
+      - name: Publish to Cloudflare Pages
+        if: env.PAID_MODE == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CF_PAGES_PROJECT || 'arkipasa' }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            exit 0
+          fi
+          # Deploys dist/ as static files plus functions/ (the unlock server, with the paid bundle inside).
+          npx --yes wrangler@4 pages deploy dist --project-name="$PROJECT" --branch=main --commit-dirty=true
+
+      - name: Publish APK as GitHub release v${{ env.VERSION }} (all-free mode)
+        if: env.PAID_MODE != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Same version rebuilt (new questions without a version bump): replace the files.
+            gh release upload "$TAG" ArkiPasa.apk install/ArkiPasa-iOS.mobileconfig --clobber
+          else
+            gh release create "$TAG" ArkiPasa.apk install/ArkiPasa-iOS.mobileconfig --latest \
+              --title "ArkiPasa ${TAG}" \
+              --notes "Android: download ArkiPasa.apk, open it and allow installing from this source. iPhone/iPad: open ArkiPasa-iOS.mobileconfig in Safari, then Settings > Profile Downloaded > Install. Install page: https://markybadz.github.io/arkipasa/install/ . Build ${GITHUB_RUN_NUMBER}."
+          fi
