@@ -1296,9 +1296,30 @@
     markNav(v);
   }
   function markNav(v) {
-    document.querySelectorAll("nav [data-go]").forEach((b) => {
-      if (b.dataset.go === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    let inMore = false;
+    document.querySelectorAll(".mainnav [data-go], #moreMenu [data-go]").forEach((b) => {
+      const on = b.dataset.go === v;
+      if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+      if (on && b.closest("#moreMenu")) inMore = true;
     });
+    // The More tab lights up when the open screen is one of the items under it.
+    const mb = document.getElementById("moreBtn");
+    if (mb) { if (inMore) mb.setAttribute("aria-current", "page"); else mb.removeAttribute("aria-current"); }
+  }
+  // ---------- More menu (sheet from the bottom on phones, dropdown on wider screens) ----------
+  const moreBtn = document.getElementById("moreBtn"), moreMenu = document.getElementById("moreMenu"), moreShade = document.getElementById("moreShade");
+  function setMore(open) {
+    if (!moreMenu) return;
+    moreMenu.hidden = !open; moreShade.hidden = !open;
+    moreBtn.setAttribute("aria-expanded", String(open));
+    if (open) { const first = moreMenu.querySelector("[aria-current]") || moreMenu.querySelector("button"); if (first) first.focus(); }
+  }
+  if (moreBtn) {
+    moreBtn.addEventListener("click", (e) => { e.stopPropagation(); setMore(moreMenu.hidden); });
+    moreShade.addEventListener("click", () => setMore(false));
+    moreMenu.addEventListener("click", (e) => { if (e.target.closest("[data-go]")) setMore(false); });
+    document.addEventListener("click", (e) => { if (!moreMenu.hidden && !moreMenu.contains(e.target)) setMore(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !moreMenu.hidden) { setMore(false); moreBtn.focus(); } });
   }
   function show(v) {
     stopTimer();
@@ -1316,6 +1337,7 @@
   document.querySelectorAll("[data-go]").forEach((el) => el.addEventListener("click", () => go(el.dataset.go)));
   window.addEventListener("popstate", (e) => {
     const v = (e.state && e.state.v) || "home";
+    setMore(false);
     if (v === "quiz") { if (!quiz) { if (loadQuiz()) resumeQuiz(); else show("home"); } return; }
     show(v);
   });
