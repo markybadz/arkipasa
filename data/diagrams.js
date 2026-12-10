@@ -37,9 +37,9 @@
     ramp: svg(`
       <path d="M20 140 H320 V80 Z" class="accfill"/>
       <line x1="20" y1="122" x2="320" y2="62" /><line x1="20" y1="102" x2="320" y2="42"/>
-      ${t(170, 158, "run = 12")}${t(332, 115, "1", "start")}
+      ${t(170, 158, "run = 20")}${t(332, 115, "1", "start")}
       ${t(40, 88, "rail 0.90 m", "start")}${t(200, 130, "rail 0.70 m", "start")}
-      ${t(170, 20, "BP 344: max 1:12 · min width 1.20 m · rails both sides")}`, 170, "Ramp slope 1:12"),
+      ${t(170, 20, "BP 344 (2024): max 1:20 · min width 1.20 m · rails both sides")}`, 170, "Ramp slope 1:20"),
     stair: svg(`
       <path d="M30 150 h50 v-25 h50 v-25 h50 v-25 h50 v-25 h50 v-25"/>
       <path class="acc" d="M85 125 v-25 M80 105 l5 -5 5 5"/>${t(80, 140, "riser R", "end")}

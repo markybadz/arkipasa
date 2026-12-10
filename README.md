@@ -14,8 +14,12 @@ Live app: https://markybadz.github.io/arkipasa/ · Install (Android APK, iPhone)
 - **Mock exam mode**: timed session (minutes per item is adjustable), answers and solutions shown at the end, scored against the 70% passing mark.
 - **Retry missed items**: run a session with only the questions you got wrong last time.
 - **Daily lesson**: one topic note (with a diagram where it helps) and a 5-item exercise each day, the same for everyone on that date, with a daily streak.
-- **Weekly challenge, levels and streaks**: a fixed weekly set per subject and difficulty.
-- **Notes**: 22 topic cards with line diagrams (Greek orders, beam moments, Rule VII lot parts, ramps, stairs, traps and more).
+- **Board exam by subject**: separate timed mocks for Subject A, B and C (25, 50 or 100 items at 3 minutes each), spread over every topic area, plus a board standing that applies the 30/30/40 weights and the RA 9266 rule (70% average, no subject below 50%).
+- **RPG levels and badges**: XP from every correct answer, daily lesson, weekly challenge, board mock and side quest; 50 levels with ranks from Reviewee to Topnotcher, a level per subject (Lore, Craft, Design) and 17 badges.
+- **Side quest: 90-day campaign**: one quest a day for three months (Foundation, Strengthen, Simulation), with a timed boss fight every 7th day and full A, B and C mocks on days 88–90.
+- **Weekly challenge and streaks**: a fixed weekly set per subject and difficulty.
+- **About 10,000 questions**: about 740 concept and worked items, plus about 9,300 computed drills (fees, density, Rule VII, BP 344, egress, structures, estimating, utilities, lighting, acoustics, site), each with its own numbers and a worked solution.
+- **Notes**: 26 topic cards with line diagrams (Greek orders, beam moments, Rule VII lot parts, ramps, stairs, traps and more).
 - **Progress page**: coverage and accuracy per subject, weakest topics, and recent session scores. Progress is saved in the browser (localStorage).
 
 ## All-free mode (current)
