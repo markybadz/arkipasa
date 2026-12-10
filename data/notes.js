@@ -148,10 +148,11 @@ window.NOTES = [
     "Groups: A dwellings, B residentials/hotels/apartments, C education and recreation, D institutional, E business and mercantile, F industrial, G storage and hazardous, H and I assembly, J accessory.",
   ], formulas: [] },
   { subject: "ADSP", area: "Accessibility (BP 344)", topic: "Barrier-free design", fig: "ramp", match: "Accessibility", points: [
-    "Ramps: max slope 1:12, min width 1.20 m, handrails both sides at 0.70 m and 0.90 m.",
-    "Doors: at least 0.80 m clear. Wheelchair turning circle: 1.50 m.",
-    "Accessible parking: 2.40 m slot plus a 1.20 m access aisle. Accessible toilet cubicle: 1.70 m × 1.80 m.",
-  ], formulas: ["Ramp run = 12 × rise", "Slope ratio = run ÷ rise (must be ≥ 12)"] },
+    "2024 Revised IRR of BP 344: ramps max slope 1:20 (1:15 allowed only for runs up to 10.5 m and rises up to 700 mm), min width 1.20 m, handrails both sides at 0.70 m and 0.90 m.",
+    "Doors: at least 0.90 m clear. Corridors: at least 1.50 m. Turnabouts 1.80 m × 1.80 m at most every 12 m.",
+    "Accessible parking slot: 4.00 m × 5.00 m plus a 1.20 m access aisle. Accessible toilet: 1.80 m × 1.80 m; water closet seat 450 mm high.",
+    "Older reviewers still quote the 1983 values (1:12 ramps, 0.80 m doors). Answer with the current rule unless the item says otherwise.",
+  ], formulas: ["Ramp run = 20 × rise", "Slope ratio = run ÷ rise (must be ≥ 20)"] },
   { subject: "ADSP", area: "Fire Code & Egress", topic: "Occupant load and exits", match: "Egress", points: [
     "Occupant load = floor area ÷ occupant load factor for that use (round up).",
     "Exit width = occupant load × width per person; spread exits so one blocked exit does not trap people.",
@@ -166,4 +167,26 @@ window.NOTES = [
     "Plan for the amihan (northeast, about Nov–Apr) and habagat (southwest, about Jun–Oct) monsoons.",
     "Slope ground away from buildings; lay long buildings along contours to limit cut and fill.",
   ], formulas: ["Slope % = rise ÷ run × 100", "Gross density = population ÷ site area (ha)"] },
+  { subject: "HTPP", area: "Professional Practice & Laws", topic: "Architect's fees and payments", match: "Practice – Fees", points: [
+    "Minimum basic fee by group: Group 1 simple utility buildings 6%, Group 2 moderate (schools, banks, malls) 7%, Group 3 complex (hospitals, airports) 8%, on the first ₱50M, with lower rates on higher brackets.",
+    "Group 4 residences and Group 5 monuments: 10%. Group 8 detailed interiors and furniture: 15% (12% to 20%).",
+    "Repeated buildings: 1st at the full fee, 2nd at 80%, 3rd and later at 60%. Housing on one plan: unit 1 at 10%, units 2–10 at 60% of that, units 11 and up at 30%.",
+    "Cumulative payments: 5% at signing, 15% after schematic design, 35% after design development, 85% after contract documents, balance at completion.",
+    "Per diem plus travel applies beyond 100 km of the office. Five sets of documents are included.",
+  ], formulas: ["Basic fee = rate × project construction cost", "Repetitive fee = F × (1 + 0.8 + 0.6 × (n − 2))"] },
+  { subject: "HTPP", area: "Housing & Site Planning", topic: "Socialized and economic housing (BP 220)", match: "Housing", points: [
+    "Minimum lot sizes: socialized 64 m² single detached, 48 m² duplex, 28 m² rowhouse; economic 72, 54 and 36 m².",
+    "Minimum floor area: 18 m² socialized, 22 m² economic. Parks and playgrounds: 3.5% of gross area.",
+    "Housing need = households − acceptable units + units to replace. Dwellings needed = population ÷ household size.",
+  ], formulas: ["Lots = gross area × saleable % ÷ lot size", "Density = units ÷ hectares"] },
+  { subject: "UBMT", area: "Plumbing & Sanitary", topic: "Plumbing code essentials", match: "Plumbing|Sanitation", points: [
+    "Trap seal 50 to 100 mm. Vent terminals at least 150 mm above the roof. Air gap at least 2 × the outlet diameter (25 mm minimum).",
+    "House drains and sewers usually slope at 2%. One fixture unit ≈ 28 L/min (7.5 gpm).",
+    "Black water carries excreta; grey water comes from sinks and showers. PD 856 (Sanitation Code) is enforced by the DOH and local health officers.",
+  ], formulas: ["Storage = persons × L/person/day × days", "Drop = length × slope", "Pump power = ρgQH ÷ η"] },
+  { subject: "UBMT", area: "Mechanical & Fire Protection", topic: "Green Building Code", match: "Green Building", points: [
+    "The 2015 Philippine Green Building Code is a referral code of PD 1096.",
+    "Areas: energy efficiency, water efficiency, material sustainability, solid waste management, site sustainability and indoor environmental quality.",
+    "Keep the window-to-wall ratio low on east and west faces, use high-SRI roofs, harvest rainwater and provide a materials recovery facility.",
+  ], formulas: ["WWR = glazing area ÷ gross wall area", "Q = U × A × ΔT", "1 TR = 12,000 BTU/h = 3.517 kW"] },
 ];

@@ -266,3 +266,55 @@ figure.diagram { margin: 8px 0 12px; padding: 10px; border-radius: 12px; color: 
 figure.diagram svg { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto; }
 figure.diagram .acc { stroke: var(--accent); }
 figure.diagram .accfill { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); }
+
+/* Board exam by subject */
+.board-card { display: flex; align-items: center; gap: 14px; }
+.board-card .board-body { flex: 1; min-width: 0; }
+.board-letter { flex: none; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
+  font-size: 1.7rem; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--accent, #a8492a), #d9853f); }
+.board-standing .score { margin: 4px 0; }
+@media (max-width: 520px) { .board-card { flex-wrap: wrap; } .board-card .btn { width: 100%; } }
+
+/* RPG levels */
+.card-link { all: unset; display: block; cursor: pointer; }
+.card-link:focus-visible .card { outline: 2px solid var(--accent); }
+.level.rpg .lvl-badge { flex-direction: column; gap: 0; background: linear-gradient(135deg, #2b2340, #a8492a); color: #fff; border: 2px solid #f0c04a; box-shadow: 0 0 0 3px rgba(240,192,74,.25); }
+.level.rpg .emblem { font-size: 20px; line-height: 1; }
+.level.rpg .lv { font-size: 11px; font-weight: 800; letter-spacing: .02em; }
+.level.rpg.big .lvl-badge { flex-basis: 78px; height: 78px; }
+.level.rpg.big .emblem { font-size: 32px; }
+.level.rpg.big .lv { font-size: 14px; }
+.progress.xp { height: 10px; border-radius: 6px; background: rgba(127,127,127,.2); overflow: hidden; }
+.progress.xp > div { height: 100%; background: linear-gradient(90deg, #f0c04a, #e07a3a); border-radius: 6px; transition: width .6s ease; }
+.stat-row { display: grid; grid-template-columns: minmax(110px, 1.2fr) 52px 2fr auto; align-items: center; gap: 10px; margin: 8px 0; }
+.stat-lv { font-weight: 800; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.badge { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 10px; border-radius: 12px; border: 1px dashed rgba(127,127,127,.4); opacity: .55; }
+.badge.got { opacity: 1; border: 1px solid #f0c04a; background: rgba(240,192,74,.12); }
+.badge .b-e { font-size: 28px; }
+.ranks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.rank { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(127,127,127,.35); opacity: .6; }
+.rank.on { opacity: 1; border-color: #f0c04a; }
+.reward { margin: 10px 0; padding: 12px; border-radius: 12px; background: rgba(240,192,74,.12); border: 1px solid rgba(240,192,74,.5); }
+.reward .xp-gain { font-size: 1.4rem; font-weight: 800; color: #c98a12; }
+.reward.lvup { animation: lvpop .7s ease; }
+.lvup-text { font-weight: 800; margin: 4px 0 8px; }
+.new-badge { margin-top: 6px; }
+@keyframes lvpop { 0% { transform: scale(.92); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .reward.lvup { animation: none; } .progress.xp > div { transition: none; } }
+@media (max-width: 520px) { .stat-row { grid-template-columns: 1fr auto; } .stat-row .progress { grid-column: 1 / -1; } }
+
+/* Side quest */
+.quest-hero ul { margin: 8px 0; padding-left: 20px; }
+.quest-month summary { cursor: pointer; display: flex; justify-content: space-between; }
+.quest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+.quest-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid rgba(127,127,127,.35); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.quest-cell .qd { font-size: 11px; opacity: .7; }
+.quest-cell .qi { font-size: 18px; }
+.quest-cell .qt { font-size: 12px; line-height: 1.25; }
+.quest-cell .qs { font-size: 11px; font-weight: 700; }
+.quest-cell.done { border-color: var(--good, #2e8b57); background: rgba(46,139,87,.10); }
+.quest-cell.boss { border-width: 2px; border-color: #c0392b; }
+.quest-cell.boss.done { border-color: var(--good, #2e8b57); }
+.quest-cell.locked { opacity: .45; cursor: default; }

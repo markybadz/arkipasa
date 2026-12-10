@@ -27,9 +27,9 @@
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (s && s.attempts && s.sessions) { s.weekly = s.weekly || {}; s.daily = s.daily || {}; return s; }
+      if (s && s.attempts && s.sessions) { s.weekly = s.weekly || {}; s.daily = s.daily || {}; s.board = s.board || {}; s.quest = s.quest || null; return s; }
     } catch (_) { /* ignore */ }
-    return { attempts: {}, sessions: [], weekly: {}, daily: {} };
+    return { attempts: {}, sessions: [], weekly: {}, daily: {}, board: {}, quest: null };
   }
   function save() { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
   let store = load();
@@ -215,26 +215,291 @@
     app.querySelector("#dailyGo").addEventListener("click", startDaily);
   }
 
-  // ---------- levels (from weekly challenges completed) ----------
-  // Each completed weekly challenge = (50 XP + 10 XP per correct answer) × difficulty bonus
-  // (Easy ×1, Medium ×1.5, Hard ×2). Best attempt per week, subject and difficulty counts.
-  const LEVELS = [
-    [0, "Reviewee"], [150, "Drafter"], [400, "Code Master"], [800, "Mock Topnotcher"],
-    [1400, "Board Ready"], [2200, "Board Passer"], [3200, "Topnotcher"],
-  ];
-  const challengeXp = (r, diff) => Math.round((50 + 10 * (r.correct || 0)) * DIFFS[diff][1]);
-  // track = "ALL" for the overall level, or a subject code for that subject's own level.
-  // A subject's XP comes from its own weekly challenges; the overall level counts every challenge.
-  function levelInfo(track = "ALL") {
-    const entries = Object.entries(store.weekly || {}).map(([k, r]) => [parseKey(k), r]).filter(([k]) => track === "ALL" || k.track === track);
-    const xp = entries.reduce((a, [k, r]) => a + challengeXp(r, k.diff), 0);
-    let i = 0;
-    while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++;
-    const [base, name] = LEVELS[i];
-    const next = LEVELS[i + 1];
-    return { xp, level: i + 1, name, next: next ? next[0] : null, nextName: next ? next[1] : null,
-      progress: next ? (xp - base) / (next[0] - base) : 1, done: entries.length };
+  // ---------- board exam, per subject ----------
+  // The ALE is taken as three separate subject exams. Each mock here covers one subject only,
+  // spread evenly over that subject's topic areas. store.board[code] = { last, best, date } in percent.
+  const BOARD = [
+    { code: "HTPP", letter: "A", weight: 30, when: "Day 1 · 8:00 AM – 1:00 PM", tools: "No calculator" },
+    { code: "UBMT", letter: "B", weight: 30, when: "Day 1 · 2:00 PM – 7:00 PM", tools: "No calculator" },
+    { code: "ADSP", letter: "C", weight: 40, when: "Day 2 · 8:00 AM – 6:00 PM", tools: "Non-programmable calculator, scales, clean Rules VII & VIII",
+      note: "The real Subject C is a design and drawing exam. This mock drills the code, site and computation knowledge you need for the plate." },
+  ].filter((b) => SUBJECTS[b.code]);
+  const BOARD_LENGTHS = { short: [25, "Short"], half: [50, "Half"], full: [100, "Full"] };
+  const BOARD_MIN_PER_ITEM = 3; // 100 items in 5 hours, the length of a Subject A or B session
+  let boardLen = "half";
+  function boardQuestions(code, n) {
+    const areas = (AREAS[code] || []).map(([a]) => shuffle(QUESTIONS.filter((q) => q.subject === code && areaOf(q) === a))).filter((l) => l.length);
+    const out = [], seen = new Set();
+    // Round-robin over the areas so every topic area shows up, like the real exam.
+    for (let k = 0; out.length < n && areas.some((l) => l.length > k); k++) {
+      areas.forEach((l) => { const q = l[k]; if (q && out.length < n && !seen.has(q.id)) { seen.add(q.id); out.push(q); } });
+    }
+    return shuffle(out);
   }
+  function startBoard(code) {
+    if (!isPro()) return go("unlock");
+    const qs = boardQuestions(code, BOARD_LENGTHS[boardLen][0]);
+    if (!qs.length) { alertBox("No questions for this subject yet."); return; }
+    startSession(qs, "exam", BOARD_MIN_PER_ITEM, { board: code });
+  }
+  // Weighted general average from the latest mock of each subject (RA 9266: 70% average, no subject below 50%).
+  function boardStanding() {
+    const rows = BOARD.map((b) => [b, store.board[b.code]]);
+    const done = rows.filter(([, r]) => r);
+    if (done.length < rows.length) return { complete: false, missing: rows.filter(([, r]) => !r).map(([b]) => "Subject " + b.letter) };
+    const avg = Math.round(rows.reduce((a, [b, r]) => a + r.last * b.weight, 0) / rows.reduce((a, [b]) => a + b.weight, 0) * 100) / 100;
+    const low = rows.filter(([, r]) => r.last < 50).map(([b]) => "Subject " + b.letter);
+    return { complete: true, avg, low, pass: avg >= PASSING && !low.length };
+  }
+  function renderBoard() {
+    stopTimer();
+    const st = boardStanding();
+    const [n] = BOARD_LENGTHS[boardLen];
+    app.innerHTML = `
+      <h2>Board exam by subject</h2>
+      <p class="sub">The ALE is three separate exams over two days. Take each subject on its own, then see your weighted average below.</p>
+      <div class="chips">${Object.entries(BOARD_LENGTHS).map(([k, [m, label]]) => `<button class="chip ${k === boardLen ? "on" : ""}" data-blen="${k}">${label} · ${m} items · ${m * BOARD_MIN_PER_ITEM >= 60 ? (m * BOARD_MIN_PER_ITEM / 60) + " h" : m * BOARD_MIN_PER_ITEM + " min"}</button>`).join("")}</div>
+      ${BOARD.map((b) => { const r = store.board[b.code]; const avail = QUESTIONS.filter((q) => q.subject === b.code).length; return `
+        <div class="card board-card">
+          <div class="board-letter">${b.letter}</div>
+          <div class="board-body">
+            <div class="muted small">Subject ${b.letter} · ${b.weight}% of the grade · ${b.when}</div>
+            <strong>${icon(b.code)}${esc(SUBJECTS[b.code])}</strong>
+            <div class="muted small">${esc(b.tools)}${b.note ? ` · ${esc(b.note)}` : ""}</div>
+            <div class="muted small">${r ? `Last mock: <span class="${r.last >= PASSING ? "ok" : r.last < 50 ? "no" : ""}">${r.last}%</span> · best ${r.best}%` : "Not taken yet"} · ${Math.min(n, avail)} items from ${avail} in the bank</div>
+          </div>
+          <button class="btn" data-board="${b.code}">Start ${b.letter}</button>
+        </div>`; }).join("")}
+      <div class="card board-standing">
+        <h3 class="grp">Board standing</h3>
+        ${st.complete ? `
+          <div class="score ${st.pass ? "pass" : "fail"}">${st.avg}%</div>
+          <p>${BOARD.map((b) => `${b.letter}: ${store.board[b.code].last}% × ${b.weight}%`).join(" · ")}</p>
+          <p class="${st.pass ? "ok" : "no"}">${st.pass ? "Passing: weighted average 70% or more and no subject below 50%."
+            : st.avg < PASSING ? `Below the 70% weighted average.${st.low.length ? ` Also below 50% in ${st.low.join(", ")}.` : ""}` : `Average is fine, but ${st.low.join(", ")} is below 50%.`}</p>`
+          : `<p class="muted">Take a mock of each subject to see your weighted average. Still to take: ${st.missing.join(", ")}.</p>`}
+        <p class="muted small">Weights A 30%, B 30%, C 40%. Uses your latest mock of each subject (RA 9266, Sec. 15).</p>
+      </div>`;
+    app.querySelectorAll("[data-blen]").forEach((b) => b.addEventListener("click", () => { boardLen = b.dataset.blen; renderBoard(); }));
+    app.querySelectorAll("[data-board]").forEach((b) => b.addEventListener("click", () => startBoard(b.dataset.board)));
+  }
+
+  // ---------- side quest: 90-day review plan ----------
+  // Month 1 Foundation (every topic area once), Month 2 Strengthen (harder sets and weak spots),
+  // Month 3 Simulation (mixed sets and board mocks). Every 7th day is a boss fight: a timed subject mock.
+  // store.quest = { start: "YYYY-MM-DD", done: { [day]: { correct, total, date } } }
+  const QUEST_DAYS = 90;
+  const PHASES = [[1, "Month 1 · Foundation", "Go through every topic area once."], [31, "Month 2 · Strengthen", "Harder sets and your weak spots."], [61, "Month 3 · Simulation", "Mixed sets and timed board mocks."]];
+  const phaseOf = (d) => PHASES.filter(([from]) => d >= from).pop();
+  let questPlanCache = null;
+  const questPlan = () => questPlanCache || (questPlanCache = (() => {
+    const areas = []; Object.keys(SUBJECTS).forEach((c) => (AREAS[c] || []).forEach(([a]) => areas.push([c, a])));
+    const codes = Object.keys(SUBJECTS); const plan = []; let ai = 0, boss = 0;
+    for (let d = 1; d <= QUEST_DAYS; d++) {
+      const L = (c) => (BOARD.find((b) => b.code === c) || {}).letter || c;
+      if (d >= 88) { const c = codes[d - 88]; plan.push({ d, kind: "boss", code: c, n: 100, title: `Final boss: full Subject ${L(c)} mock` }); continue; }
+      if (d % 7 === 0) { const c = codes[boss++ % codes.length]; const n = d <= 30 ? 25 : d <= 60 ? 50 : 100;
+        plan.push({ d, kind: "boss", code: c, n, title: `Boss fight: Subject ${L(c)} mock (${n} items)` }); continue; }
+      if (d <= 30) { const [c, a] = areas[ai++ % areas.length]; plan.push({ d, kind: "area", code: c, area: a, n: 15, diff: ["easy", "medium"], title: `Learn: ${a}` }); continue; }
+      if (d <= 60) {
+        if (d % 5 === 0) { plan.push({ d, kind: "weak", n: 20, title: "Weak spots: retry what you missed" }); continue; }
+        const [c, a] = areas[ai++ % areas.length]; plan.push({ d, kind: "area", code: c, area: a, n: 25, diff: ["medium", "hard"], title: `Level up: ${a}` }); continue;
+      }
+      if (d % 3 === 0) { const c = codes[(d / 3) % codes.length]; plan.push({ d, kind: "subject", code: c, n: 40, title: `Drill: all of Subject ${L(c)} (40 items)` }); continue; }
+      plan.push({ d, kind: "mixed", n: 30, title: "Mixed set: all subjects, medium and hard" });
+    }
+    return plan;
+  })());
+  const questDay = () => (store.quest ? Math.min(QUEST_DAYS, Math.max(1, dayNum(dayKey()) - dayNum(store.quest.start) + 1)) : 0);
+  const questDoneCount = () => (store.quest ? Object.keys(store.quest.done).length : 0);
+  function questQuestions(t) {
+    const pick = (pool) => shuffle(pool).slice(0, t.n);
+    if (t.kind === "boss") return boardQuestions(t.code, t.n);
+    if (t.kind === "area") {
+      const base = QUESTIONS.filter((q) => q.subject === t.code && areaOf(q) === t.area);
+      const pref = base.filter((q) => t.diff.includes(diffOf(q)));
+      const out = pick(pref); if (out.length < t.n) out.push(...pick(base.filter((q) => !out.includes(q))).slice(0, t.n - out.length));
+      return out;
+    }
+    if (t.kind === "weak") { const m = new Set(missedIds()); const w = QUESTIONS.filter((q) => m.has(q.id)); const out = pick(w);
+      if (out.length < t.n) out.push(...pick(QUESTIONS.filter((q) => diffOf(q) !== "easy" && !m.has(q.id))).slice(0, t.n - out.length)); return out; }
+    if (t.kind === "subject") return pick(QUESTIONS.filter((q) => q.subject === t.code));
+    return pick(QUESTIONS.filter((q) => diffOf(q) !== "easy"));
+  }
+  function startQuest(d) {
+    const t = questPlan()[d - 1]; const qs = questQuestions(t);
+    if (!qs.length) { alertBox("No questions for this quest yet."); return; }
+    if (t.kind === "boss" && !isPro()) return go("unlock");
+    startSession(qs, t.kind === "boss" ? "exam" : "practice", BOARD_MIN_PER_ITEM, t.kind === "boss" ? { quest: d, board: t.code } : { quest: d });
+  }
+  const questIcon = (t) => ({ boss: "🐉", area: "📜", weak: "🩹", subject: "⚔️", mixed: "🎲" }[t.kind]);
+  function renderQuest() {
+    stopTimer();
+    if (!store.quest) {
+      app.innerHTML = `
+        <div class="card quest-hero">
+          <div class="muted small">Side quest</div>
+          <h2 style="margin:4px 0">🗺️ The 90-Day Board Exam Campaign</h2>
+          <p>A three-month review plan with one quest a day. Each quest is a short set of questions, and every 7th day is a timed boss fight.</p>
+          <ul>${PHASES.map(([from, n, why]) => `<li><strong>${n}</strong> (days ${from}–${from + 29}): ${why}</li>`).join("")}</ul>
+          <p class="muted small">Quests earn 50 XP, plus 25 for 70% or more. Boss fights earn 150 XP. Missed days stay open, so you can catch up.</p>
+          ${X_NEXT() ? `<p class="small">Tip: start about 90 days before your exam. ${esc(X_NEXT())}</p>` : ""}
+          <button class="btn" id="qStart">Start the campaign today</button>
+        </div>`;
+      app.querySelector("#qStart").addEventListener("click", () => { store.quest = { start: dayKey(), done: {} }; save(); renderQuest(); });
+      return;
+    }
+    const today = questDay(), done = store.quest.done, n = questDoneCount();
+    const next = questPlan().find((t) => t.d <= today && !done[t.d]) || null;
+    const ph = phaseOf(today);
+    app.innerHTML = `
+      <div class="card quest-hero">
+        <div class="muted small">Side quest · started ${esc(store.quest.start)} · day ${today} of ${QUEST_DAYS}</div>
+        <h2 style="margin:4px 0">🗺️ ${esc(ph[1])}</h2>
+        <div class="progress xp"><div style="width:${Math.round(n / QUEST_DAYS * 100)}%"></div></div>
+        <div class="muted small">${n}/${QUEST_DAYS} quests cleared${n === QUEST_DAYS ? " · Campaign complete! 🏆" : ""}</div>
+      </div>
+      ${next ? `<div class="card weekly quest-today">
+        <div><div class="muted small">${next.d === today ? "Today's quest" : `Catch up · day ${next.d}`}</div>
+          <strong>${questIcon(next)} ${esc(next.title)}</strong>
+          <div class="muted small">${next.n} items${next.kind === "boss" ? ` · timed, ${next.n * BOARD_MIN_PER_ITEM} min` : ""} · +${next.kind === "boss" ? 150 : 50} XP</div></div>
+        <button class="btn" data-quest="${next.d}">Start</button></div>`
+        : `<div class="card"><p class="ok">✓ All quests up to today are cleared. Come back tomorrow.</p></div>`}
+      ${PHASES.map(([from, name]) => `<details class="card quest-month" ${today >= from && today < from + 30 ? "open" : ""}>
+        <summary><strong>${esc(name)}</strong> <span class="muted small">${questPlan().slice(from - 1, from + 29).filter((t) => done[t.d]).length}/30</span></summary>
+        <div class="quest-grid">${questPlan().slice(from - 1, from + 29).map((t) => { const r = done[t.d], open = t.d <= today;
+          return `<button class="quest-cell ${r ? "done" : ""} ${t.kind === "boss" ? "boss" : ""} ${open ? "" : "locked"}" ${open ? `data-quest="${t.d}"` : "disabled"} title="${esc(t.title)}">
+            <span class="qd">Day ${t.d}</span><span class="qi">${r ? "✓" : open ? questIcon(t) : "🔒"}</span><span class="qt">${esc(t.title)}</span>${r ? `<span class="qs">${pct(r.correct, r.total)}%</span>` : ""}</button>`; }).join("")}</div>
+      </details>`).join("")}
+      <div class="actions"><button class="btn ghost" id="qReset">Restart the campaign</button></div>`;
+    app.querySelectorAll("[data-quest]").forEach((b) => b.addEventListener("click", () => startQuest(+b.dataset.quest)));
+    app.querySelector("#qReset").addEventListener("click", (e) => {
+      if (e.target.dataset.confirm) { store.quest = null; save(); renderQuest(); }
+      else { e.target.dataset.confirm = "1"; e.target.textContent = "Tap again to restart from day 1"; }
+    });
+  }
+  function X_NEXT() {
+    const X = window.EXAM_INFO || {}; const today = new Date(); today.setHours(0, 0, 0, 0);
+    const nx = (X.next || []).map(([nm, d]) => { const [y, m, dd] = d.split("-").map(Number); return [nm, Math.round((new Date(y, m - 1, dd) - today) / 86400000)]; }).find(([, k]) => k >= 0);
+    return nx ? `${nx[0]} is ${nx[1]} days away.` : "";
+  }
+
+  // ---------- RPG levels, XP and badges ----------
+  // XP comes from everything you do (store.xp keeps the running totals per subject):
+  //   correct answer: 10 XP × difficulty (Easy ×1, Medium ×1.5, Hard ×2) the first time, 2 XP on a repeat
+  //   daily lesson: 40 XP, +20 for 4 or more correct · board mock: 100 XP, +100 if 70% or more
+  //   weekly challenge: (50 + 10 per correct) × difficulty, best attempt per week (computed from store.weekly)
+  // Level L needs 50 × L × (L − 1) XP in total: Lv2 100, Lv5 1,000, Lv10 4,500, Lv20 19,000, Lv30 43,500.
+  const MAX_LEVEL = 50;
+  const lvlFloor = (L) => 50 * L * (L - 1);
+  const RANKS = [ // [from level, title, emblem]
+    [1, "Reviewee", "📓"], [5, "Draftsman", "✏️"], [10, "Junior Designer", "📏"], [15, "Code Master", "📐"],
+    [20, "Project Architect", "🏛️"], [25, "Board Ready", "🎓"], [30, "Board Passer", "🏅"], [40, "Topnotcher", "🏆"],
+  ];
+  const STAT_NAME = { HTPP: "Lore", UBMT: "Craft", ADSP: "Design" };
+  const LEVELS = RANKS.map(([L, name]) => [lvlFloor(L), name]);
+  const challengeXp = (r, diff) => Math.round((50 + 10 * (r.correct || 0)) * DIFFS[diff][1]);
+  const answerXp = (q, firstCorrect) => (firstCorrect ? Math.round(10 * DIFFS[diffOf(q)][1]) : 2);
+  // Older saves had no XP yet: rebuild it from the answers already on this phone.
+  function ensureXp() {
+    if (store.xp) return;
+    store.xp = {};
+    Object.entries(store.attempts).forEach(([id, a]) => {
+      const q = BY_ID.get(id); if (!q || !a.correct) return;
+      store.xp[q.subject] = (store.xp[q.subject] || 0) + answerXp(q, true) + 2 * (a.correct - 1);
+    });
+    store.xp.bonus = Object.values(store.daily || {}).reduce((t, r) => t + 40 + ((r.correct || 0) >= 4 ? 20 : 0), 0);
+  }
+  function addXp(key, n) { ensureXp(); store.xp[key] = (store.xp[key] || 0) + n; }
+  function rankOf(level) { let r = RANKS[0]; RANKS.forEach((x) => { if (level >= x[0]) r = x; }); return r; }
+  // track = "ALL" for the overall level, or a subject code for that subject's own level (its "stat").
+  function levelInfo(track = "ALL") {
+    ensureXp();
+    const wk = Object.entries(store.weekly || {}).map(([k, r]) => [parseKey(k), r]).filter(([k]) => track === "ALL" || k.track === track);
+    const fromWeekly = wk.reduce((a, [k, r]) => a + challengeXp(r, k.diff), 0);
+    const own = track === "ALL" ? Object.values(store.xp).reduce((a, b) => a + b, 0) : store.xp[track] || 0;
+    return Object.assign(levelInfoFor(own + fromWeekly), { done: wk.length });
+  }
+  function levelInfoFor(xp) {
+    let level = 1;
+    while (level < MAX_LEVEL && xp >= lvlFloor(level + 1)) level++;
+    const [, name, emblem] = rankOf(level);
+    const next = level < MAX_LEVEL ? lvlFloor(level + 1) : null;
+    const nextRank = RANKS.find(([L]) => L > level);
+    return { xp, level, name, emblem, next, nextName: nextRank ? nextRank[1] : null, nextRankAt: nextRank ? nextRank[0] : null,
+      progress: next ? (xp - lvlFloor(level)) / (next - lvlFloor(level)) : 1 };
+  }
+  // Badges are worked out from what is saved, so they also appear for progress made before this version.
+  function badgeList() {
+    const correct = Object.values(store.attempts).reduce((a, x) => a + x.correct, 0);
+    const best = (o) => Math.max(0, ...Object.values(o || {}).map((r) => pct(r.correct, r.total)));
+    const perfect = store.sessions.some((x) => x.total >= 10 && x.correct === x.total);
+    const hardWeekly = Object.entries(store.weekly || {}).some(([k, r]) => parseKey(k).diff === "hard" && pct(r.correct, r.total) >= PASSING);
+    const bs = boardStanding();
+    const sub = (c) => store.board[c] && store.board[c].best >= PASSING;
+    const lv = levelInfo("ALL").level;
+    return [
+      ["🌱", "First step", "Get your first answer right", correct >= 1],
+      ["💯", "Century", "100 correct answers", correct >= 100],
+      ["📚", "Bookworm", "500 correct answers", correct >= 500],
+      ["🧠", "Walking codebook", "1,500 correct answers", correct >= 1500],
+      ["🔥", "On fire", "7-day daily lesson streak", dailyStreak() >= 7],
+      ["☀️", "Habit formed", "30-day daily lesson streak", dailyStreak() >= 30],
+      ["🗓️", "Weekly regular", "4-week weekly challenge streak", weeklyStreak("ALL") >= 4],
+      ["⚔️", "Hard mode", "Pass a Hard weekly challenge", hardWeekly],
+      ["⭐", "Flawless", "100% on a session of 10 or more", perfect],
+      ["🏛️", "Subject A cleared", "70% or more on a Subject A mock", sub("HTPP")],
+      ["🏗️", "Subject B cleared", "70% or more on a Subject B mock", sub("UBMT")],
+      ["📐", "Subject C cleared", "70% or more on a Subject C mock", sub("ADSP")],
+      ["🎓", "Board passer (mock)", "Passing weighted average on all three subjects", bs.complete && bs.pass],
+      ["🗺️", "Campaign: Month 1", "Clear the first 30 side quests", store.quest && questPlan().slice(0, 30).every((t) => store.quest.done[t.d])],
+      ["🐉", "Dragon slayer", "Win a side-quest boss fight with 70% or more", store.quest && Object.entries(store.quest.done).some(([d, r]) => questPlan()[d - 1].kind === "boss" && pct(r.correct, r.total) >= PASSING)],
+      ["👑", "90-day hero", "Clear all 90 side quests", store.quest && questDoneCount() >= QUEST_DAYS],
+      ["🏆", "Topnotcher", "Reach level 40", lv >= 40],
+    ].map(([e, name, how, got]) => ({ e, name, how, got: !!got }));
+  }
+  function levelCard(lv, big) {
+    return `<div class="card level rpg ${big ? "big" : ""}">
+        <div class="lvl-badge"><span class="emblem">${lv.emblem}</span><span class="lv">Lv ${lv.level}</span></div>
+        <div class="lvl-body">
+          <strong>${lv.name} · Level ${lv.level}</strong>
+          <div class="progress xp"><div style="width:${Math.round(lv.progress * 100)}%"></div></div>
+          <div class="muted small">${lv.xp.toLocaleString()} XP${lv.next ? ` · ${(lv.next - lv.xp).toLocaleString()} XP to Lv ${lv.level + 1}` : " · Max level!"}${lv.nextName ? ` · ${lv.nextName} at Lv ${lv.nextRankAt}` : ""}</div>
+        </div>
+      </div>`;
+  }
+  function renderHero() {
+    stopTimer();
+    const lv = levelInfo("ALL"), badges = badgeList(), got = badges.filter((b) => b.got).length;
+    app.innerHTML = `
+      <h2>Your character</h2>
+      ${levelCard(lv, true)}
+      <div class="card">
+        <h3 class="grp">Stats</h3>
+        ${Object.keys(SUBJECTS).map((c) => { const l = levelInfo(c); return `<div class="stat-row">
+          <span class="stat-name">${icon(c)}${STAT_NAME[c] || c} <span class="muted small">${c}</span></span>
+          <span class="stat-lv">Lv ${l.level}</span>
+          <div class="progress xp"><div style="width:${Math.round(l.progress * 100)}%"></div></div>
+          <span class="muted small">${l.xp.toLocaleString()} XP</span></div>`; }).join("")}
+      </div>
+      <div class="card">
+        <h3 class="grp">Badges · ${got}/${badges.length}</h3>
+        <div class="badges">${badges.map((b) => `<div class="badge ${b.got ? "got" : ""}" title="${esc(b.how)}"><span class="b-e">${b.got ? b.e : "🔒"}</span><strong>${esc(b.name)}</strong><span class="muted small">${esc(b.how)}</span></div>`).join("")}</div>
+      </div>
+      <div class="card">
+        <h3 class="grp">Ranks</h3>
+        <div class="ranks">${RANKS.map(([L, n, e]) => `<span class="rank ${lv.level >= L ? "on" : ""}">${e} ${n} <span class="muted small">Lv ${L}</span></span>`).join("")}</div>
+        <h3 class="grp">How to earn XP</h3>
+        <ul class="small">
+          <li>Correct answer: 10 XP (Medium 15, Hard 20) the first time, 2 XP on repeats</li>
+          <li>Daily lesson: 40 XP, plus 20 for 4 or more correct</li>
+          <li>Weekly challenge: 50 XP + 10 per correct, × difficulty</li>
+          <li>Board mock: 100 XP, plus 100 for 70% or more</li>
+          <li>Side quest: 50 XP, plus 25 for 70% or more; boss fights 150 XP</li>
+        </ul>
+      </div>`;
+  }
+
 
   // ---------- sub-subjects ----------
   // Each board subject splits into the areas reviewees study separately. A question's area comes from
@@ -291,6 +556,8 @@
     fixed: ["Fixed set (same every session)", (q) => !q.generated],
     syllabus: ["Board-style syllabus set", (q) => q.srcType === "Board-style practice"],
     random: ["Random numbers (new every session)", (q) => !!q.generated],
+    drills: ["Computed drills (10,000-item bank)", (q) => /^[abc]x-/.test(q.id)],
+    concepts: ["Concept questions only", (q) => !q.generated && !/^[abc]x-/.test(q.id)],
   };
   let quiz = null;
   let timerId = null;
@@ -358,29 +625,22 @@
       ${paused ? `<div class="card weekly resume">
         <div>
           <strong>Continue where you left off</strong>
-          <div class="muted small">${paused.weekly ? "Weekly challenge" : paused.daily ? "Daily lesson" : paused.mode === "exam" ? "Mock exam" : "Practice"} · item ${paused.i + 1} of ${paused.items.length} · ${pausedAnswered} answered${paused.mode === "exam" ? ` · ${fmtTime(paused.pausedLeft != null ? paused.pausedLeft : Math.max(0, Math.round((paused.deadline - Date.now()) / 1000)))} left` : ""}</div>
+          <div class="muted small">${paused.weekly ? "Weekly challenge" : paused.daily ? "Daily lesson" : paused.quest ? `Side quest · day ${paused.quest}` : paused.board ? `Board mock · ${esc(paused.board)}` : paused.mode === "exam" ? "Mock exam" : "Practice"} · item ${paused.i + 1} of ${paused.items.length} · ${pausedAnswered} answered${paused.mode === "exam" ? ` · ${fmtTime(paused.pausedLeft != null ? paused.pausedLeft : Math.max(0, Math.round((paused.deadline - Date.now()) / 1000)))} left` : ""}</div>
         </div>
         <div class="actions tight">
           <button class="btn" id="resume">Continue</button>
           <button class="link" id="discard">Discard</button>
         </div>
       </div>` : ""}
-      <div class="card level">
-        <div class="lvl-badge">${lv.level}</div>
-        <div class="lvl-body">
-          <strong>Overall · Level ${lv.level} · ${lv.name}</strong>
-          <div class="progress"><div style="width:${Math.round(lv.progress * 100)}%"></div></div>
-          <div class="muted small">${lv.xp} XP · ${lv.done} challenge${lv.done === 1 ? "" : "s"} done${lv.next ? ` · ${lv.next - lv.xp} XP to ${lv.nextName}` : " · Max level!"}</div>
-        </div>
-      </div>
+      <button class="card-link" id="heroLink" aria-label="Open your character">${levelCard(lv)}</button>
       <div class="grid subj-levels">
         ${subjLv.map(([c, l, st]) => `
           <div class="card level small-level">
             <div class="lvl-badge sm">${l.level}</div>
             <div class="lvl-body">
-              <strong>${c}</strong> <span class="muted small">· ${l.name}</span>
+              <strong>${STAT_NAME[c] || c}</strong> <span class="muted small">· ${c}</span>
               <div class="progress"><div style="width:${Math.round(l.progress * 100)}%"></div></div>
-              <div class="muted small">${l.xp} XP · streak ${st} wk${l.next ? ` · ${l.next - l.xp} to next` : ""}</div>
+              <div class="muted small">${l.xp.toLocaleString()} XP · streak ${st} wk${l.next ? ` · ${(l.next - l.xp).toLocaleString()} to Lv ${l.level + 1}` : ""}</div>
             </div>
           </div>`).join("")}
       </div>
@@ -405,6 +665,23 @@
         </div>
         <button class="btn" id="dailyHome">${d ? "Review" : "Open"}</button>
       </div>`; })()}
+
+      <div class="card weekly quest-home">
+        <div>
+          <div class="muted small">🗺️ Side quest · 90-day campaign</div>
+          <strong>${store.quest ? (() => { const d = questDay(), t = questPlan().find((x) => x.d <= d && !store.quest.done[x.d]); return t ? `Day ${t.d}: ${esc(t.title)}` : "All caught up for today"; })() : "A 3-month review plan, one quest a day"}</strong>
+          <div class="muted small">${store.quest ? `${questDoneCount()}/${QUEST_DAYS} cleared · day ${questDay()}` : "Boss fights every 7th day"}</div>
+        </div>
+        <button class="btn" id="questHome">${store.quest ? "Play" : "Start"}</button>
+      </div>
+      <div class="card weekly board-home">
+        <div>
+          <div class="muted small">🎯 Board exam by subject · A 30% · B 30% · C 40%</div>
+          <strong>${(() => { const st = boardStanding(); return st.complete ? `Weighted average ${st.avg}% · ${st.pass ? "passing" : "not yet passing"}` : "Take Subject A, B and C as separate mocks"; })()}</strong>
+          <div class="muted small">${BOARD.map((b) => `${b.letter}: ${store.board[b.code] ? store.board[b.code].last + "%" : "–"}`).join(" · ")}</div>
+        </div>
+        <button class="btn" id="boardHome">Open</button>
+      </div>
 
       <h2>Study by subject</h2>
       <p class="sub">Tap a subject or topic to start. Uses ${setup.mode === "exam" ? "Mock exam" : "Practice"} · ${setup.count} items <a href="#settings" class="inline-link">(change)</a></p>
@@ -502,6 +779,9 @@
     app.querySelector("#start").addEventListener("click", () => startQuiz());
     app.querySelector("#weekly").addEventListener("click", startWeekly);
     const dh = app.querySelector("#dailyHome"); if (dh) dh.addEventListener("click", () => go("daily"));
+    app.querySelector("#boardHome").addEventListener("click", () => go("board"));
+    app.querySelector("#heroLink").addEventListener("click", () => go("hero"));
+    app.querySelector("#questHome").addEventListener("click", () => go("quest"));
     app.querySelectorAll("[data-area]").forEach((el) => el.addEventListener("click", () => {
       const [subj, area] = el.dataset.area.split("|");
       startQuiz((q) => q.subject === subj && (!area || areaOf(q) === area));
@@ -549,6 +829,7 @@
       mode, items, i: 0,
       deadline: mode === "exam" ? Date.now() + items.length * minutesPerItem * 60000 : null,
       startedAt: Date.now(),
+      xpStart: levelInfo("ALL").xp, badgesStart: badgeList().filter((b) => b.got).map((b) => b.name),
     }, extra);
     pushView("quiz");
     startTimer();
@@ -667,6 +948,7 @@
     if (it.recorded) return;
     const ok = it.picked === it.q.answer;
     const a = store.attempts[it.q.id] || { seen: 0, correct: 0 };
+    if (ok) addXp(it.q.subject, answerXp(it.q, !a.correct));
     a.seen++; if (ok) a.correct++;
     a.lastCorrect = ok;
     store.attempts[it.q.id] = a;
@@ -678,6 +960,10 @@
     stopTimer();
     clearQuiz();
     if (!quiz) return renderHome();
+    // XP from practice answers is added as each answer is checked, so compare with the start of the session.
+    const lvNow = levelInfo("ALL");
+    const lvBefore = quiz.xpStart != null ? Object.assign({}, levelInfoFor(quiz.xpStart)) : lvNow;
+    const badgesBefore = new Set(quiz.badgesStart || badgeList().filter((b) => b.got).map((b) => b.name));
     // Practice: count only items whose answer was checked. Mock exam: every item counts.
     const answered = quiz.items.filter((it) => quiz.mode === "exam" || it.checked);
     let correct = 0;
@@ -688,7 +974,7 @@
     const total = quiz.mode === "exam" ? quiz.items.length : answered.length;
     if (total) {
       store.sessions.unshift({
-        date: new Date().toISOString(), mode: quiz.mode,
+        date: new Date().toISOString(), mode: quiz.board ? "board" : quiz.mode,
         subjects: [...new Set(quiz.items.map((it) => it.q.subject))], correct, total,
         minutes: Math.round((Date.now() - quiz.startedAt) / 60000),
       });
@@ -704,20 +990,41 @@
       const after = levelInfo(quiz.weeklyTrack);
       const trackName = quiz.weeklyTrack === "ALL" ? "Overall" : quiz.weeklyTrack;
       weeklyNote = `Weekly challenge ${quiz.weekly.replace(":", " · ").replace("@", " · ")}: best ${store.weekly[quiz.weekly].correct}/${total} · streak ${weeklyStreak(quiz.weeklyTrack)} week(s) · +${after.xp - before.xp} XP`
-        + (after.level > before.level ? ` · Level up! ${trackName} Level ${after.level}: ${after.name}` : ` · ${trackName} Level ${after.level}: ${after.name}`);
+        + ` · ${trackName === "Overall" ? "Overall" : STAT_NAME[trackName] || trackName} Lv ${after.level}`;
+    }
+    if (quiz.board) {
+      const p = pct(correct, total), prev = store.board[quiz.board] || {};
+      addXp("bonus", 100 + (p >= PASSING ? 100 : 0));
+      store.board[quiz.board] = { last: p, best: Math.max(p, prev.best || 0), date: new Date().toISOString() };
+      save();
+      const b = BOARD.find((x) => x.code === quiz.board), st = boardStanding();
+      weeklyNote = `Board mock · Subject ${b ? b.letter : quiz.board}: ${p}%` + (st.complete ? ` · weighted average ${st.avg}% (${st.pass ? "passing" : "not yet passing"})` : ` · still to take: ${st.missing.join(", ")}`);
+    }
+    if (quiz.quest && store.quest && total) {
+      const t = questPlan()[quiz.quest - 1], prev = store.quest.done[quiz.quest], p = pct(correct, total);
+      if (!prev) addXp("bonus", t.kind === "boss" ? 150 : 50 + (p >= PASSING ? 25 : 0));
+      if (!prev || correct / total > prev.correct / prev.total) store.quest.done[quiz.quest] = { correct, total, date: new Date().toISOString() };
+      save();
+      weeklyNote = `Side quest day ${quiz.quest} cleared: ${t.title} · ${correct}/${total} · ${questDoneCount()}/${QUEST_DAYS} quests`;
     }
     if (quiz.daily) {
       const prev = store.daily[quiz.daily];
+      if (!prev) addXp("bonus", 40 + (correct >= 4 ? 20 : 0));
+      else if (correct >= 4 && prev.correct < 4) addXp("bonus", 20);
       if (!prev || correct > prev.correct) store.daily[quiz.daily] = { correct, total, date: new Date().toISOString() };
       save();
       weeklyNote = `Daily lesson ${quiz.daily}: ${correct}/${total} · streak ${dailyStreak()} day(s)`;
     }
     quiz = null;
+    save();
+    const lvAfter = levelInfo("ALL");
+    const reward = { xp: lvAfter.xp - lvBefore.xp, before: lvBefore, after: lvAfter,
+      badges: badgeList().filter((b) => b.got && !badgesBefore.has(b.name)) };
     history.replaceState({ v: "results" }, "");
-    renderResults(answered, correct, total, weeklyNote);
+    renderResults(answered, correct, total, weeklyNote, reward);
   }
 
-  function renderResults(items, correct, total, note) {
+  function renderResults(items, correct, total, note, reward) {
     const score = pct(correct, total);
     const passed = score >= PASSING;
     const wrong = items.filter((it) => it.picked !== it.q.answer);
@@ -727,7 +1034,14 @@
         <h2>Session result</h2>
         <div class="score ${passed ? "pass" : "fail"}">${score}%</div>
         <p class="muted">${correct} of ${total} correct · passing mark is ${PASSING}%</p>
-        ${note ? `<p class="tag weekly-tag">${note.startsWith("Daily") ? "📘" : "🏆"} ${esc(note)}</p>` : ""}
+        ${reward && reward.xp > 0 ? `<div class="reward ${reward.after.level > reward.before.level ? "lvup" : ""}">
+          <div class="xp-gain">+${reward.xp.toLocaleString()} XP</div>
+          ${reward.after.level > reward.before.level ? `<div class="lvup-text">⬆️ LEVEL UP! Lv ${reward.before.level} → Lv ${reward.after.level}${reward.after.name !== reward.before.name ? ` · New rank: ${reward.after.emblem} ${esc(reward.after.name)}` : ""}</div>` : ""}
+          <div class="progress xp"><div style="width:${Math.round(reward.after.progress * 100)}%"></div></div>
+          <div class="muted small">${reward.after.emblem} ${esc(reward.after.name)} · Lv ${reward.after.level}${reward.after.next ? ` · ${(reward.after.next - reward.after.xp).toLocaleString()} XP to next level` : ""}</div>
+          ${reward.badges.map((b) => `<div class="new-badge">${b.e} Badge unlocked: <strong>${esc(b.name)}</strong></div>`).join("")}
+        </div>` : ""}
+        ${note ? `<p class="tag weekly-tag">${note.startsWith("Daily") ? "📘" : note.startsWith("Board") ? "🎯" : note.startsWith("Side") ? "🗺️" : "🏆"} ${esc(note)}</p>` : ""}
         <div class="actions">
           ${wrong.length ? `<button class="btn" id="retry">Retry the ${wrong.length} I missed</button>` : ""}
           <button class="btn ${wrong.length ? "ghost" : ""}" id="again">New session</button>
@@ -799,7 +1113,7 @@
       </div>`;
     app.querySelector("#reset").addEventListener("click", (e) => {
       if (e.target.dataset.confirm) {
-        store = { attempts: {}, sessions: [], weekly: {}, daily: {} }; save(); renderStats();
+        store = { attempts: {}, sessions: [], weekly: {}, daily: {}, board: {}, quest: null }; save(); renderStats();
       } else {
         e.target.dataset.confirm = "1"; e.target.textContent = "Click again to erase all progress";
       }
@@ -976,7 +1290,7 @@
 
   // ---------- nav ----------
   // Leaving a session keeps it saved; Home offers "Continue". The phone's Back button moves between screens.
-  const VIEWS = { home: renderHome, daily: renderDaily, stats: renderStats, refs: renderRefs, unlock: renderUnlock, ...(window.EXTRA_VIEWS || {}) };
+  const VIEWS = { home: renderHome, daily: renderDaily, board: renderBoard, hero: renderHero, quest: renderQuest, stats: renderStats, refs: renderRefs, unlock: renderUnlock, ...(window.EXTRA_VIEWS || {}) };
   function pushView(v) {
     if (!history.state || history.state.v !== v) history.pushState({ v }, "");
     markNav(v);
@@ -1057,8 +1371,11 @@
       check();
       setInterval(check, 30 * 60 * 1000);
     }).catch(() => {});
+    // Reload only when an update replaces a running version. On the very first visit the new worker
+    // takes control silently, so a first-time user is not thrown back to Home mid-click.
     let reloading = false;
-    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloading) { reloading = true; location.reload(); } });
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloading) { reloading = true; location.reload(); } });
   }
 
   // ---------- install on phones (PWA) ----------

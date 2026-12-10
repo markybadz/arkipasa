@@ -35,16 +35,16 @@
 
   // ---------------- ADSP: BP 344, egress, stairs, parking, site ----------------
   add("ramp", AD, ACC, "Accessibility – Ramps", "C-BP344", () => {
-    const h = rnd(150, 900, 10), L = h * 12 / 1000;
-    return { q: `A floor is ${h} mm above the sidewalk. What is the minimum ramp run at the BP 344 limit of 1:12?`, ...num(L, [h * 10 / 1000, h * 8 / 1000, h * 20 / 1000], 2, "m"),
-      solution: `Run = 12 × ${f(h / 1000, 2)} = ${f(L)} m` };
+    const h = rnd(150, 900, 10), L = h * 20 / 1000;
+    return { q: `A floor is ${h} mm above the sidewalk. What is the minimum ramp run at the BP 344 (2024 IRR) slope of 1:20?`, ...num(L, [h * 12 / 1000, h * 15 / 1000, h * 10 / 1000], 2, "m"),
+      solution: `Run = 20 × ${f(h / 1000, 2)} = ${f(L)} m` };
   });
   add("rampchk", AD, ACC, "Accessibility – Ramps", "C-BP344", () => {
-    const h = rnd(200, 600, 10), run = rnd(2, 9, 0.25), r = run / (h / 1000), ok = r >= 12;
+    const h = rnd(200, 600, 10), run = rnd(3, 14, 0.25), r = run / (h / 1000), ok = r >= 20;
     const A = `1:${f(r, 2)}, ${ok ? "complies" : "too steep"}`;
-    return { q: `A ramp rises ${h} mm over a horizontal run of ${f(run, 2)} m. What is its slope, and does it meet BP 344 (max 1:12)?`,
+    return { q: `A ramp rises ${h} mm over a horizontal run of ${f(run, 2)} m. What is its slope, and does it meet the BP 344 (2024 IRR) general limit of 1:20?`,
       ...text(A, [`1:${f(r, 2)}, ${ok ? "too steep" : "complies"}`, `1:${f(r * 2, 2)}, complies`, `1:${f(r / 2, 2)}, too steep`]),
-      solution: `Slope = ${f(h / 1000, 2)}:${f(run, 2)} = 1:${f(r, 2)}. The limit is 1:12, so it ${ok ? "complies" : "is too steep"}.` };
+      solution: `Slope = ${f(h / 1000, 2)}:${f(run, 2)} = 1:${f(r, 2)}. The general limit is 1:20, so it ${ok ? "complies" : "is too steep"}.` };
   }, "medium");
   add("occload", AD, EGR, "Egress – Occupant Load", "C-Fire", () => {
     const A = rnd(100, 3000, 10), k = pickOne([0.65, 1.4, 2.8, 4.6, 9.3, 18.6]), n = Math.ceil(A / k - 1e-9);
