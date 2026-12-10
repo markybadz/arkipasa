@@ -18,19 +18,25 @@
 <body>
   <header class="topbar">
     <h1 style="margin:0"><button class="brand" data-go="home">ArkiPasa</button></h1>
-    <nav>
-      <button class="link" data-go="home">Home</button>
-      <button class="link" data-go="daily">Daily</button>
-      <button class="link" data-go="board">Board exam</button>
-      <button class="link" data-go="quest">Side quest</button>
-      <button class="link" data-go="hero">Level</button>
-      <button class="link" data-go="notes">Notes</button>
-      <button class="link" data-go="stats">Progress</button>
-      <button class="link" data-go="exam">Exam info</button>
-      <button class="link" data-go="refs">My PDFs</button>
-      <button class="link" data-go="unlock" id="navUnlock">Unlock</button>
-      <button class="link" data-go="donate">Donate</button>
+    <!-- Main nav: a bar along the bottom on phones, a row in the header on wider screens.
+         The four most-used screens are always shown; the rest sit under More. -->
+    <nav class="mainnav" aria-label="Main">
+      <button class="tab" data-go="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="full">Home</span></button>
+      <button class="tab" data-go="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="full">Daily</span></button>
+      <button class="tab" data-go="board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M8 12l2.5 2.5L16 9"/></svg><span class="full">Board exam</span><span class="short">Board</span></button>
+      <button class="tab" data-go="quest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg><span class="full">Side quest</span><span class="short">Quest</span></button>
+      <button class="tab" id="moreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span class="full">More</span></button>
     </nav>
+    <div id="moreShade" class="more-shade" hidden></div>
+    <div id="moreMenu" class="more-menu" role="menu" hidden>
+      <button class="more-item" role="menuitem" data-go="hero">Level</button>
+      <button class="more-item" role="menuitem" data-go="stats">Progress</button>
+      <button class="more-item" role="menuitem" data-go="notes">Notes</button>
+      <button class="more-item" role="menuitem" data-go="exam">Exam info</button>
+      <button class="more-item" role="menuitem" data-go="refs">My PDFs</button>
+      <button class="more-item" role="menuitem" data-go="unlock" id="navUnlock">Unlock</button>
+      <button class="more-item" role="menuitem" data-go="donate">Donate ♥</button>
+    </div>
   </header>
 
   <main id="app"></main>
