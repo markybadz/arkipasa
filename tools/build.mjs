@@ -71,7 +71,7 @@ const emitQuestions = (list) => list.map((q) => "  " + JSON.stringify(q)).join("
 // ---------- dist/ ----------
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(path.join(DIST, "data"), { recursive: true });
-const COPY = ["index.html", "app.js", "styles.css", "sw.js", "version.js", "manifest.webmanifest", "icons", "install", "admin",
+const COPY = ["index.html", "app.js", "styles.css", "sw.js", "version.js", "manifest.webmanifest", "icons", "install", "privacy", "admin",
   "data/gen-engine.js", "data/notes.js", "data/diagrams.js", "data/notes-view.js", "data/donate.js", "data/pro-loader.js", "assets/donate", "_headers"];
 for (const p of COPY) if (fs.existsSync(path.join(ROOT, p))) fs.cpSync(path.join(ROOT, p), path.join(DIST, p), { recursive: true });
 
@@ -90,6 +90,7 @@ self.BUY_GUMROAD_URL = ${JSON.stringify(env("BUY_GUMROAD_URL"))};
 self.BUY_FACEBOOK_URL = ${JSON.stringify(env("BUY_FACEBOOK_URL"))};
 self.PRICE_TEXT = ${JSON.stringify(env("PRICE_TEXT"))};
 self.PRO_COUNTS = ${JSON.stringify(counts)};
+self.STORE_BUILD = false;
 `);
 
 // The install page links the APK on this site (all-free mode links GitHub Releases instead).

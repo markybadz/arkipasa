@@ -7,7 +7,7 @@ name: Build and deploy
 #     Cloudflare Pages (see README > Free and full versions). The repo must then be private.
 
 # On every push to main: build the free site and the paid bundle (tools/build.mjs), build the Android
-# APK from the free site, then publish everything to Cloudflare Pages. The paid questions only ever
+# APK from the free site and a signed App Bundle (.aab) for Google Play (Actions artifact), then publish. The paid questions only ever
 # reach Cloudflare inside the /api/pro function, never as a public file.
 #
 # Needs (GitHub repo > Settings > Secrets and variables > Actions):
@@ -21,13 +21,16 @@ on:
   push:
     branches: [main]
     paths-ignore: ["README.md"]
+  # Pull requests: build and sign the APK and .aab to check them, but publish nothing.
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write  # publishing the APK as a GitHub release
 
 concurrency:
-  group: deploy
+  group: deploy-${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
   cancel-in-progress: true
 
 jobs:
@@ -56,7 +59,7 @@ jobs:
         run: ls "$ANDROID_HOME/build-tools" | sort -V | tail -3
 
       - name: Set up Cloudflare (project, KV storage, server secrets)
-        if: env.PAID_MODE == 'true'
+        if: env.PAID_MODE == 'true' && github.event_name != 'pull_request'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -129,8 +132,42 @@ jobs:
           name: ArkiPasa-apk
           path: ArkiPasa.apk
 
+      # Google Play: an Android App Bundle (.aab) signed with the same key, which Play uses as the
+      # upload key. Same versionCode as the APK (the run number, always rising). This build turns on
+      # STORE_BUILD in config.js: Play updates the app itself, so the APK update check and the
+      # Donate screen are left out (Play policy).
+      - name: Check target API level for Google Play
+        run: |
+          T=$(grep -oE 'targetSdkVersion = [0-9]+' android/variables.gradle | grep -oE '[0-9]+')
+          echo "targetSdkVersion = $T"
+          # Google Play: new apps and updates must target API 36 (Android 16) or higher since 31 Aug 2026.
+          if [ "$T" -lt 36 ]; then echo "::error::targetSdkVersion $T is below Google Play's minimum (36)"; exit 1; fi
+
+      - name: Build signed App Bundle for Google Play
+        env:
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'arkipasa' }}
+        run: |
+          if [ "$PAID_MODE" = "true" ]; then
+            echo "::warning::Paid mode: the .aab shows Gumroad/GCash unlock links, which Google Play does not allow (Play billing required). Submit the all-free build to Play."
+          fi
+          sed -i 's/self.STORE_BUILD = false;/self.STORE_BUILD = true;/' www/config.js
+          grep -q 'STORE_BUILD = true' www/config.js
+          npx cap copy android
+          cd android
+          ./gradlew bundleRelease --no-daemon
+          cp app/build/outputs/bundle/release/app-release.aab ../ArkiPasa.aab
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore app/release.jks \
+            -storepass "$STORE_PASS" -keypass "$STORE_PASS" ../ArkiPasa.aab arkipasa
+          jarsigner -verify ../ArkiPasa.aab | tail -1
+          echo "Built ArkiPasa.aab, versionCode ${GITHUB_RUN_NUMBER}, versionName ${VERSION}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ArkiPasa-play-aab-v${{ env.VERSION }}-code${{ github.run_number }}
+          path: ArkiPasa.aab
+
       - name: Publish to Cloudflare Pages
-        if: env.PAID_MODE == 'true'
+        if: env.PAID_MODE == 'true' && github.event_name != 'pull_request'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -143,7 +180,7 @@ jobs:
           npx --yes wrangler@4 pages deploy dist --project-name="$PROJECT" --branch=main --commit-dirty=true
 
       - name: Publish APK as GitHub release v${{ env.VERSION }} (all-free mode)
-        if: env.PAID_MODE != 'true'
+        if: env.PAID_MODE != 'true' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

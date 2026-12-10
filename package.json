@@ -5,7 +5,7 @@
   "description": "ArkiPasa: Architect Board Exam Reviewer: Android wrapper build (Capacitor)",
   "scripts": {
     "build:web": "rm -rf www && cp -r dist www && rm -rf www/admin www/_headers",
-    "build:web:full": "rm -rf www && mkdir -p www && cp -r index.html app.js styles.css sw.js version.js config.js manifest.webmanifest data icons install assets www/",
+    "build:web:full": "rm -rf www && mkdir -p www && cp -r index.html app.js styles.css sw.js version.js config.js manifest.webmanifest data icons install privacy assets www/",
     "build": "node tools/build.mjs",
     "test:server": "node tools/test-server.mjs \"$PWD\""
   },
