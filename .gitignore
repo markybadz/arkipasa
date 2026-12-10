@@ -1,0 +1,8 @@
+references/*.pdf
+.DS_Store
+node_modules/
+www/
+android/
+package-lock.json
+dist/
+build/

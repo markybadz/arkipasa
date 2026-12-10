@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.markybadz.arkipasa",
+  "appName": "ArkiPasa",
+  "webDir": "www",
+  "android": { "backgroundColor": "#a8492a" }
+}

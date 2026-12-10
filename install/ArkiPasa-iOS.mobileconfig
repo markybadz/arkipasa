@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>FullScreen</key>
+			<true/>
+			<key>Icon</key>
+			<data>
+			iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAEu0lE
+			QVR4nO3dSVMTQRyG8W5qLnwZl4MrB4FAeXQpL4gL3vxWLmB5oVCP
+			yuoBQS/6bTzGQ6q6IuQdEpLu/vf08yuOsTMwjz3dk0D86etFB4zS
+			9Pv93McAo+ZyHwDsIg5IxAGJOCA1rEehMHNAIg5IjXNcVzAaMwck
+			4oDEbgUSMwck4oBEHJCIA1LT5z4HhIY2oHBZgUQckIgDEnFAaliP
+			QmG3Aon3c0BizQGJOCARByR2K5DYrUDisgKJOCBxnwMSC1JILEgh
+			seaARByQiAMScUBitwKpcfwmNQQuK5CI4z/33hznPgRD/NHG3dzH
+			YMKZLL6/Wsh1JHYwczg3asJgCnHO+cO6Z47FiyI4qngK8YcvK41j
+			8e0Ec8PRRo2JVHpZmaiMSzy+G6qbOaY8zVVNIf7w5Z3cx5DI4tsf
+			sxqqki2eP6ggjqXZZRHUsJDvfhwxygi6nYg/eNHZOJbeRcxiWFfX
+			bd2MI1kWQSf76OBWNkEZf4+fnH/S9EXG1qmZI83pCWXML2yPfEBn
+			ZhG/34k4llP9rz0zZ6g+DjrRh99/cTv3MUxr+d1Jmicas4yg9J2g
+			339ecBzL7xNl4SYvIyj3wl1qHCmzcFOUMVBoH+XFkTgLN3UZQXGJ
+			+L2i4ugVW0ZQ0A6gmDjSZ+EilDFQSh9+75n1OHqbGbJw0coI9p9b
+			T8T6HdJcZZwx8zKcc73NEyPfnTLnXN/m18x/dufveY/54BhlBL3N
+			k+w/avXl957divedX05v83TmY154z3vkg8f/J9MzuG30u8biWIlZ
+			xkD7yc5SRmBqf2AojhhZBGOe8rxlDNjpw++u549jZStiFsGFJ95C
+			GYGFXWTmONJkEZxfk4YCTJUR5E0k51Y2cRnOufmF7TNnfdCEzTJc
+			jh/RsDwzR97v2bVua+2UMSzLFOK/rd9M+XyrWz9TPl2LkX3YLCNI
+			vHtIelmxU4Yb1YHxMlzyH6D/9jTFzLH6wVAWwya6OWZHmsVAk+A5
+			LCuricSsv/CGjPhTk0VKc9aYOSARByT+SG2Zkpw1Zg5I/uvajdzH
+			AKPYrUDisgKJOCDl+QDA+x9/XfiYr2uXedGHkWeImQMScUBq+lY/
+			WDbegTHymJg5IBn+ROp4B8bI42HmgEQckOzePi9xhi5x5BbMHJCI
+			A5LhN/vEOzBGHg8zByTigMRupfaRWzBzQCIOSLy2Uv3IGjMHJN7P
+			UfvILZg5IBEHJOKAxG6l+pE1Zg5I3D6vfeQWzByQmkxRjqPE/4cl
+			jiwxc0Bit1L9yBozByR2K7WP3IKZAxJxQGJBWv3IGvc5GFliQVr7
+			yC1Yc0AiDkjEAcl/eXQt9zHAKGYOSIl2Kw92fid5nlp8eXw9wbNY
+			vs+BFnwYD7IiDkiGX1tBiyRnjZkDkt3XVtAizVnznx5eTfJEKA+X
+			FUhNjEEffvoTY1i0+BzhZRDDf6QWE4lwHlmQdkSM88iaAxJxQCIO
+			SH7nwZXcxwCjeG0FErsVSLzZBxILUkjEAYkFKSQWpJC4rEAiDkjE
+			AYn7HJDYrUBitwKJNQck4oBEHJCIAxK7FUh2P3QY2XFZgUQckIgD
+			EnFAavg9aijMHJCIAxLv54DEzAGJOCCxW4HEzAGJOCARByTigPQP
+			clv2OEZSUysAAAAASUVORK5CYII=
+			</data>
+			<key>IsRemovable</key>
+			<true/>
+			<key>Label</key>
+			<string>ArkiPasa</string>
+			<key>PayloadDescription</key>
+			<string>Adds ArkiPasa to the Home Screen.</string>
+			<key>PayloadDisplayName</key>
+			<string>ArkiPasa</string>
+			<key>PayloadIdentifier</key>
+			<string>io.github.markybadz.arkipasa.webclip</string>
+			<key>PayloadType</key>
+			<string>com.apple.webClip.managed</string>
+			<key>PayloadUUID</key>
+			<string>D0DEC6F8-58F3-44FE-BDB5-284394317AB8</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>Precomposed</key>
+			<true/>
+			<key>URL</key>
+			<string>https://markybadz.github.io/arkipasa/</string>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>Adds the ArkiPasa Architect board exam reviewer to your Home Screen.</string>
+	<key>PayloadDisplayName</key>
+	<string>ArkiPasa</string>
+	<key>PayloadIdentifier</key>
+	<string>io.github.markybadz.arkipasa</string>
+	<key>PayloadOrganization</key>
+	<string>ArkiPasa</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>AE2358AA-66CD-4E5E-A4DF-C04F9A269856</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>
