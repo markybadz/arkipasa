@@ -49,7 +49,7 @@ Nothing has to be set up in the Cloudflare dashboard: `tools/cloudflare-setup.mj
 
 To ship an update, bump `version.js` and push to `main`. Open websites show "A new version is ready", and the Android app compares its version with the site's `version.js` and offers the new APK. Unlocked phones fetch new paid questions once a day.
 
-iPhone/iPad: `install/ArkiPasa-iOS.mobileconfig` adds a Home Screen icon for the site (the build points it at `SITE_URL`). A real `.ipa` would need a paid Apple Developer account.
+iPhone/iPad: the install page (`install/#ios`) walks users through Safari's Add to Home Screen, with steps for iOS 26 (••• → Share) and iOS 18 or older (Share button), and tells people who opened the link inside Facebook/Messenger/Instagram/TikTok to open it in Safari first. The installed web app runs full screen and offline. `install/ArkiPasa-iOS.mobileconfig` is kept as a fallback (GitHub Pages serves it without Apple's profile content type, so it is not the main path). A real App Store app would need the Apple Developer Program ($99/year) and a Mac or cloud macOS build of the Capacitor iOS project.
 
 ## Google Play
 

@@ -1430,7 +1430,11 @@
     });
   });
   if (isIOS && !standalone) {
-    showInstall("To install on iPhone: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.");
+    // Facebook, Messenger, Instagram, TikTok… open links in their own browser, which can't add to the Home Screen.
+    const inApp = /FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|TikTok|musical_ly|BytedanceWebview|Twitter|Snapchat|GSA\//i.test(navigator.userAgent);
+    showInstall(inApp
+      ? "To install on iPhone, open this page in <strong>Safari</strong> first. <a href=\"install/#ios\">How</a>"
+      : "Install on iPhone: tap <strong>•••</strong> or <strong>Share</strong>, then <strong>Add to Home Screen</strong>. <a href=\"install/#ios\">Step by step</a>");
   }
 
   history.replaceState({ v: "home" }, "");
