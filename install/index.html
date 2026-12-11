@@ -17,6 +17,25 @@
     .os li { margin: 4px 0; }
     .os .btn { text-align: center; text-decoration: none; }
     .note { font-size: 14px; }
+    .os a:not(.btn) { color: var(--accent); }
+    .warn { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--bad-bg); color: var(--ink); }
+    .ver-tabs { display: flex; gap: 6px; }
+    .ver-tabs button { flex: 1; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+    .ver-tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .os ol.steps li { margin: 10px 0; }
+    .os ol.steps li > span { display: block; }
+    .shot { display: block; width: 100%; max-width: 300px; margin-top: 6px; }
+    .shot .bar { fill: #f2f2f5; stroke: #d0d4dc; }
+    .shot .t { font: 15px -apple-system, system-ui, sans-serif; fill: #1d2433; }
+    .shot .t.b { font-weight: 700; fill: #0a7aff; }
+    .shot .i { fill: #1d2433; }
+    .shot .ic { fill: none; stroke: #0a7aff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .shot .hl { fill: none; stroke: #e5484d; stroke-width: 3; }
+    .shot .hlr { fill: #fff; stroke: #e5484d; stroke-width: 3; }
+    .shot .on { fill: #34c759; }
+    .share { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .share .qr { width: 150px; height: 150px; padding: 8px; background: #fff; border-radius: 10px; }
+    .share code { word-break: break-all; }
   </style>
 </head>
 <body>
@@ -42,20 +61,56 @@
 
       <section class="card" id="ios">
         <h3>🍎 iPhone / iPad</h3>
-        <a class="btn" href="ArkiPasa-iOS.mobileconfig">Download for iPhone (.mobileconfig)</a>
-        <ol>
-          <li>Open this page in <strong>Safari</strong> and tap the button, then <strong>Allow</strong>.</li>
-          <li>Go to <strong>Settings → Profile Downloaded</strong> (near the top) and tap <strong>Install</strong>.</li>
-          <li>The <strong>ArkiPasa</strong> icon appears on your Home Screen.</li>
+        <div id="inapp" class="warn" hidden>
+          <strong>Open this page in Safari first.</strong> You're in an app's built-in browser (Facebook, Messenger, Instagram, TikTok…), and iPhone can't install from there.
+          <button class="btn" id="copyLink" type="button">Copy link</button>
+          <span class="muted note">Then open <strong>Safari</strong>, paste the link in the address bar and go. Or tap <strong>•••</strong> / the compass icon and choose <strong>Open in Safari</strong> (or "Open in external browser").</span>
+        </div>
+        <a class="btn" href="../" id="openApp">Open ArkiPasa in Safari</a>
+        <div class="ver-tabs" role="tablist">
+          <button type="button" role="tab" data-v="26">iOS 26</button>
+          <button type="button" role="tab" data-v="18">iOS 18 or older</button>
+        </div>
+        <ol class="steps" data-v="26">
+          <li><span>Open <a href="../">the app</a> in <strong>Safari</strong>, then tap the <strong>•••</strong> button at the bottom right.</span>
+            <svg viewBox="0 0 240 60" class="shot" aria-hidden="true"><rect x="8" y="10" width="224" height="40" rx="20" class="bar"/><text x="28" y="35" class="t">markybadz.github.io</text><circle cx="208" cy="30" r="15" class="hl"/><circle cx="201" cy="30" r="2.2" class="i"/><circle cx="208" cy="30" r="2.2" class="i"/><circle cx="215" cy="30" r="2.2" class="i"/></svg></li>
+          <li><span>Tap <strong>Share</strong>.</span>
+            <svg viewBox="0 0 240 60" class="shot" aria-hidden="true"><rect x="8" y="8" width="224" height="44" rx="12" class="bar"/><rect x="14" y="13" width="212" height="34" rx="8" class="hlr"/><g class="ic" transform="translate(28 17)"><path d="M4 10v14h16V10"/><path d="M12 3v14"/><path d="M7 8l5-5 5 5"/></g><text x="60" y="35" class="t">Share</text></svg></li>
+          <li><span>Scroll down (tap <strong>More</strong> if needed) and tap <strong>Add to Home Screen</strong>.</span>
+            <svg viewBox="0 0 240 60" class="shot" aria-hidden="true"><rect x="8" y="8" width="224" height="44" rx="12" class="bar"/><rect x="14" y="13" width="212" height="34" rx="8" class="hlr"/><text x="28" y="35" class="t">Add to Home Screen</text><g class="ic" transform="translate(196 18)"><rect x="1" y="1" width="20" height="20" rx="5"/><path d="M11 6v10M6 11h10"/></g></svg></li>
+          <li><span>Leave <strong>Open as Web App</strong> switched on, then tap <strong>Add</strong>.</span>
+            <svg viewBox="0 0 240 60" class="shot" aria-hidden="true"><rect x="8" y="8" width="224" height="44" rx="12" class="bar"/><text x="24" y="35" class="t">Open as Web App</text><rect x="160" y="18" width="36" height="24" rx="12" class="on"/><circle cx="184" cy="30" r="10" fill="#fff"/><text x="204" y="35" class="t b">Add</text></svg></li>
+          <li><span>Open <strong>ArkiPasa</strong> from its Home Screen icon. It now runs full screen and works offline.</span></li>
         </ol>
-        <p class="muted note">Settings will label the profile "Not Verified". That's expected: it only adds the Home Screen icon and changes no settings. You can remove it any time in Settings → General → VPN &amp; Device Management.</p>
-        <p class="muted note"><strong>Or without a profile:</strong> open <a href="../">the app</a> in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
+        <ol class="steps" data-v="18" hidden>
+          <li><span>Open <a href="../">the app</a> in <strong>Safari</strong>, then tap the <strong>Share</strong> button (square with an arrow) in the bottom bar. On iPad it's at the top right.</span>
+            <svg viewBox="0 0 240 60" class="shot" aria-hidden="true"><rect x="8" y="10" width="224" height="40" rx="10" class="bar"/><g class="ic" transform="translate(34 18)"><path d="M10 4L4 12l6 8"/></g><g class="ic" transform="translate(74 18)"><path d="M4 4l6 8-6 8"/></g><circle cx="120" cy="30" r="15" class="hl"/><g class="ic" transform="translate(108 16)"><path d="M4 10v14h16V10"/><path d="M12 3v14"/><path d="M7 8l5-5 5 5"/></g><g class="ic" transform="translate(156 18)"><path d="M3 4h7a3 3 0 0 1 3 3v15a3 3 0 0 0-3-3H3z"/><path d="M23 4h-7a3 3 0 0 0-3 3"/></g><g class="ic" transform="translate(196 18)"><rect x="2" y="5" width="14" height="14" rx="2"/><rect x="6" y="1" width="14" height="14" rx="2"/></g></svg></li>
+          <li><span>Scroll down and tap <strong>Add to Home Screen</strong>.</span>
+            <svg viewBox="0 0 240 60" class="shot" aria-hidden="true"><rect x="8" y="8" width="224" height="44" rx="12" class="bar"/><rect x="14" y="13" width="212" height="34" rx="8" class="hlr"/><text x="28" y="35" class="t">Add to Home Screen</text><g class="ic" transform="translate(196 18)"><rect x="1" y="1" width="20" height="20" rx="5"/><path d="M11 6v10M6 11h10"/></g></svg></li>
+          <li><span>Tap <strong>Add</strong> at the top right.</span></li>
+          <li><span>Open <strong>ArkiPasa</strong> from its Home Screen icon. It now runs full screen and works offline.</span></li>
+        </ol>
+        <p class="muted note"><strong>Using Chrome on iPhone?</strong> Tap the Share icon in the address bar, then <strong>Add to Home Screen</strong>.</p>
+        <p class="muted note"><strong>Always open ArkiPasa from the Home Screen icon.</strong> Your progress is saved inside the installed app, and iPhone keeps it there. Progress made earlier in a Safari tab does not carry over.</p>
+        <details class="note">
+          <summary>Other way: install with a profile</summary>
+          <p class="muted">If Add to Home Screen doesn't work, you can <a href="ArkiPasa-iOS.mobileconfig">download the ArkiPasa profile</a> in Safari, tap <strong>Allow</strong>, then go to <strong>Settings → Profile Downloaded → Install</strong>. Settings will call it "Not Verified" because it isn't signed by a company; it only adds the Home Screen icon and changes no settings. Remove it any time in Settings → General → VPN &amp; Device Management.</p>
+        </details>
       </section>
+    </div>
+
+    <div class="card share">
+      <img class="qr" src="qr-install.svg" alt="QR code for the ArkiPasa install page" width="150" height="150" />
+      <div>
+        <h3 class="grp" style="margin-top:0">Share this page</h3>
+        <p class="muted note">Scan with a phone camera, or send this link. It shows the right steps for iPhone or Android.</p>
+        <p><code>https://markybadz.github.io/arkipasa/install/</code></p>
+      </div>
     </div>
 
     <div class="card">
       <h3 class="grp">Why no App Store / .ipa for iPhone?</h3>
-      <p class="muted note">Apple only lets iPhones install app files from the App Store, which needs a paid Apple Developer account. The Home Screen version above is the same app and works offline.</p>
+      <p class="muted note">Apple only lets iPhones install app files from the App Store, which needs a paid Apple Developer account. The Home Screen version above is the same app, works offline, and updates itself.</p>
     </div>
   </main>
   <footer class="foot">ArkiPasa: Architect Board Exam Reviewer</footer>
@@ -69,6 +124,24 @@
       el.classList.add("mine");
       el.parentNode.prepend(el);
     }
+    // iPhone: pick the steps for this iOS. Safari 26 reports "Version/26" (the OS number in the UA is frozen at 18).
+    const sv = +((ua.match(/Version\/(\d+)/) || [])[1] || 0);
+    const pick = (v) => {
+      document.querySelectorAll("#ios .ver-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === v));
+      document.querySelectorAll("#ios ol.steps").forEach((o) => { o.hidden = o.dataset.v !== v; });
+    };
+    document.querySelectorAll("#ios .ver-tabs button").forEach((b) => b.addEventListener("click", () => pick(b.dataset.v)));
+    pick(mine === "ios" && sv && sv < 26 ? "18" : "26");
+    // In-app browsers (Facebook, Messenger, Instagram, TikTok, LINE…) can't add to the Home Screen.
+    if (mine === "ios" && /FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|TikTok|musical_ly|BytedanceWebview|Twitter|Snapchat|GSA\//i.test(ua)) {
+      document.getElementById("inapp").hidden = false;
+      document.getElementById("openApp").hidden = true;
+    }
+    document.getElementById("copyLink").addEventListener("click", async (e) => {
+      const url = "https://markybadz.github.io/arkipasa/install/";
+      try { await navigator.clipboard.writeText(url); e.target.textContent = "Link copied ✓"; }
+      catch { prompt("Copy this link:", url); }
+    });
   </script>
 </body>
 </html>
