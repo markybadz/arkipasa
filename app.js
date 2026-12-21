@@ -637,6 +637,13 @@
           <button class="link" id="discard">Discard</button>
         </div>
       </div>` : ""}
+      ${reviewDueIds().length ? `<div class="card weekly resume" id="reviewCard">
+        <div>
+          <strong>🔁 Review due today: ${reviewDueIds().length} item${reviewDueIds().length === 1 ? "" : "s"}</strong>
+          <div class="muted small">Missed items come back after 1, 3 and 7 days until you get them right.</div>
+        </div>
+        <div class="actions tight"><button class="btn" id="reviewGo">Review now</button></div>
+      </div>` : ""}
       <button class="card-link" id="heroLink" aria-label="Open your character">${levelCard(lv)}</button>
       <div class="grid subj-levels">
         ${subjLv.map(([c, l, st]) => `
@@ -805,6 +812,11 @@
         clearQuiz(); renderHome();
       });
     }
+    const rv = app.querySelector("#reviewGo");
+    if (rv) rv.addEventListener("click", () => {
+      const due = new Set(reviewDueIds());
+      startSession(shuffle(QUESTIONS.filter((q) => due.has(q.id))).slice(0, 20), "practice", setup.minutesPerItem, {});
+    });
     app.querySelectorAll("[data-wdiff]").forEach((b) => b.addEventListener("click", () => {
       if (b.dataset.wdiff === "hard" && !isPro()) return go("unlock");
       weeklyDiff = b.dataset.wdiff; renderHome();
@@ -948,6 +960,27 @@
     else if (k === "arrowleft") click("#prev");
   });
 
+  // Spaced review: a missed item comes back after 1 day. Get it right and it returns after 3 days, then 7 days,
+  // then it leaves the review list. A miss at any point starts again at 1 day. a.rev = { n: step, due: day number }.
+  const REVIEW_GAPS = [1, 3, 7];
+  function reviewUpdate(a, ok) {
+    const today = dayNum(dayKey());
+    if (!ok) { a.rev = { n: 0, due: today + REVIEW_GAPS[0] }; return; }
+    if (!a.rev) return;
+    const n = a.rev.n + 1;
+    if (n >= REVIEW_GAPS.length) { delete a.rev; return; }
+    a.rev = { n, due: today + REVIEW_GAPS[n] };
+  }
+  // Items due for review today. Items missed before this feature existed (no schedule yet) count as due now.
+  function reviewDueIds() {
+    const today = dayNum(dayKey());
+    return Object.keys(store.attempts).filter((id) => {
+      const a = store.attempts[id];
+      if (!BY_ID.has(id)) return false;
+      return a.rev ? a.rev.due <= today : a.lastCorrect === false;
+    });
+  }
+
   // Add one item's result to progress, once. Practice items are saved as soon as they're answered.
   function recordAttempt(it, noSave) {
     if (it.recorded) return;
@@ -956,6 +989,7 @@
     if (ok) addXp(it.q.subject, answerXp(it.q, !a.correct));
     a.seen++; if (ok) a.correct++;
     a.lastCorrect = ok;
+    reviewUpdate(a, ok);
     store.attempts[it.q.id] = a;
     it.recorded = true;
     if (!noSave) save();
