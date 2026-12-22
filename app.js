@@ -32,12 +32,18 @@
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (s && s.attempts && s.sessions) { s.weekly = s.weekly || {}; s.daily = s.daily || {}; s.board = s.board || {}; s.quest = s.quest || null; return s; }
+      if (s && s.attempts && s.sessions) { s.weekly = s.weekly || {}; s.daily = s.daily || {}; s.board = s.board || {}; s.quest = s.quest || null; s.saved = s.saved || {}; s.prefs = s.prefs || {}; return s; }
     } catch (_) { /* ignore */ }
-    return { attempts: {}, sessions: [], weekly: {}, daily: {}, board: {}, quest: null };
+    return { attempts: {}, sessions: [], weekly: {}, daily: {}, board: {}, quest: null, saved: {}, prefs: {} };
   }
   function save() { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
   let store = load();
+  // Theme: "system" (default), "light" or "dark". Applied on the <html> element.
+  function applyTheme() {
+    const t = store.prefs.theme;
+    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme");
+  }
+  applyTheme();
 
   // In-progress session, saved after every tap so it survives the phone closing the app.
   const QUIZ_KEY = "arkipasa-quiz";
@@ -695,6 +701,23 @@
         <button class="btn" id="boardHome">Open</button>
       </div>
 
+      <div class="card weekly">
+        <div>
+          <div class="muted small">🧭 Smart drill</div>
+          <strong>20 items from your weakest topics</strong>
+          <div class="muted small">Picks topics where your accuracy is lowest and items you have not got right yet.</div>
+        </div>
+        <button class="btn" id="smartGo">Start</button>
+      </div>
+      <div class="card weekly">
+        <div>
+          <div class="muted small">★ Saved questions</div>
+          <strong>${savedList().length} saved</strong>
+          <div class="muted small">Tap ☆ Save on any question to keep it here.</div>
+        </div>
+        <button class="btn" id="savedHome">${savedList().length ? "Open" : "View"}</button>
+      </div>
+
       <h2>Study by subject</h2>
       <p class="sub">Tap a subject or topic to start. Uses ${setup.mode === "exam" ? "Mock exam" : "Practice"} · ${setup.count} items <a href="#settings" class="inline-link">(change)</a></p>
       ${Object.entries(SUBJECTS).map(([code, name]) => {
@@ -793,6 +816,8 @@
     const dh = app.querySelector("#dailyHome"); if (dh) dh.addEventListener("click", () => go("daily"));
     app.querySelector("#boardHome").addEventListener("click", () => go("board"));
     app.querySelector("#heroLink").addEventListener("click", () => go("hero"));
+    app.querySelector("#smartGo").addEventListener("click", startSmart);
+    app.querySelector("#savedHome").addEventListener("click", () => go("saved"));
     app.querySelector("#questHome").addEventListener("click", () => go("quest"));
     app.querySelectorAll("[data-area]").forEach((el) => el.addEventListener("click", () => {
       const [subj, area] = el.dataset.area.split("|");
@@ -878,6 +903,7 @@
           ${quiz.mode === "exam" ? `<span class="timer" role="timer" aria-label="Time left">${fmtTime(secondsLeft())}</span>` : ""}
         </div>
         <p class="stem">${esc(it.q.q)}</p>
+        <div class="star-row"><button class="btn ghost star-btn ${store.saved[it.q.id] ? "on" : ""}" id="star" aria-pressed="${!!store.saved[it.q.id]}">${store.saved[it.q.id] ? "★ Saved" : "☆ Save"}</button></div>
         ${it.order.map((ci, pos) => {
           let cls = "choice";
           if (reveal) {
@@ -886,7 +912,7 @@
           } else if (ci === it.picked) cls += " picked";
           return `<button class="${cls}" data-ci="${ci}" aria-pressed="${ci === it.picked}" ${reveal ? "disabled" : ""}><span class="key">${LETTERS[pos]}.</span>${esc(it.q.choices[ci])}</button>`;
         }).join("")}
-        ${reveal ? `<div class="solution" role="status"><strong>${it.picked === it.q.answer ? "Correct." : "Not quite."}</strong> ${esc(it.q.solution)}</div>` : ""}
+        ${reveal ? `<div class="solution" role="status"><strong>${it.picked === it.q.answer ? "Correct." : "Not quite."}</strong> ${store.prefs.noExplain && !it.showSol ? `<button class="btn ghost" id="showSol">Show explanation</button>` : esc(it.q.solution)}</div>` : ""}
         <div class="actions">
           ${quiz.i > 0 && quiz.mode === "exam" ? `<button class="btn ghost" id="prev">Previous</button>` : ""}
           ${quiz.mode === "exam" ? `<button class="btn ghost flag-btn ${it.flag ? "on" : ""}" id="flag" aria-pressed="${!!it.flag}">${it.flag ? "⚑ Flagged" : "⚑ Flag"}</button>` : ""}
@@ -918,6 +944,8 @@
     }));
     const on = (id, fn) => { const el = app.querySelector(id); if (el) el.addEventListener("click", fn); };
     on("#flag", () => { it.flag = !it.flag; renderQuestion(); });
+    on("#showSol", () => { it.showSol = true; renderQuestion(); });
+    on("#star", () => { if (store.saved[it.q.id]) delete store.saved[it.q.id]; else store.saved[it.q.id] = Date.now(); save(); renderQuestion(); });
     app.querySelectorAll("[data-jump]").forEach((b) => b.addEventListener("click", () => {
       quiz.i = parseInt(b.dataset.jump, 10); renderQuestion(true);
     }));
@@ -1107,6 +1135,73 @@
     if (ow) ow.addEventListener("change", () => app.classList.toggle("only-wrong", ow.checked));
   }
 
+  // ---------- saved questions ----------
+  const savedList = () => Object.keys(store.saved).map((id) => BY_ID.get(id)).filter(Boolean);
+  function renderSaved() {
+    stopTimer();
+    const list = savedList().sort((a, b) => store.saved[b.id] - store.saved[a.id]);
+    app.innerHTML = `
+      <h2>Saved questions</h2>
+      <p class="sub">Questions you starred during practice. Tap ☆ Save on a question to add it.</p>
+      <div class="card">
+        ${list.length ? `<div class="actions"><button class="btn" id="savedGo">Practice all ${list.length}</button></div>
+        <table class="saved-table">${list.map((q) => `<tr><td><span class="tag">${q.subject}</span> <span class="muted small">${esc(q.topic)}</span><div>${esc(q.q.length > 140 ? q.q.slice(0, 140) + "…" : q.q)}</div></td><td><button class="btn ghost" data-unsave="${esc(q.id)}" aria-label="Remove from saved">Remove</button></td></tr>`).join("")}</table>`
+        : `<p class="muted">Nothing saved yet. While practicing, tap ☆ Save to collect hard or interesting questions here.</p>`}
+      </div>`;
+    const g = app.querySelector("#savedGo");
+    if (g) g.addEventListener("click", () => startSession(shuffle(list).slice(0, 50), "practice", setup.minutesPerItem, {}));
+    app.querySelectorAll("[data-unsave]").forEach((b) => b.addEventListener("click", () => { delete store.saved[b.dataset.unsave]; save(); renderSaved(); }));
+  }
+
+  // ---------- smart drill: weighted towards weak topics ----------
+  function smartPool(match) {
+    const byTopic = {};
+    QUESTIONS.forEach((q) => { const a = store.attempts[q.id]; if (a) { const t = (byTopic[q.topic] = byTopic[q.topic] || { n: 0, c: 0 }); t.n += a.seen; t.c += a.correct; } });
+    const weight = (q) => {
+      const t = byTopic[q.topic];
+      const acc = t ? (t.c + 1) / (t.n + 2) : 0.5; // topics you never tried count as 50%
+      let w = Math.pow(1 - acc, 2) + 0.05;
+      const a = store.attempts[q.id];
+      if (a && a.lastCorrect) w *= 0.3; // already got this one right last time
+      return w;
+    };
+    return QUESTIONS.filter((q) => !match || match(q)).map((q) => ({ q, w: weight(q) }));
+  }
+  function weightedPick(items, k) {
+    const out = [], pool = items.slice();
+    while (out.length < k && pool.length) {
+      let r = Math.random() * pool.reduce((s, x) => s + x.w, 0), i = 0;
+      for (; i < pool.length - 1; i++) { r -= pool[i].w; if (r <= 0) break; }
+      out.push(pool.splice(i, 1)[0].q);
+    }
+    return out;
+  }
+  function startSmart(match) {
+    const qs = weightedPick(smartPool(typeof match === "function" ? match : null), 20);
+    if (!qs.length) { alertBox("No questions available."); return; }
+    startSession(qs, "practice", setup.minutesPerItem, {});
+  }
+
+  // ---------- settings ----------
+  function renderSettings() {
+    stopTimer();
+    const th = store.prefs.theme || "system";
+    app.innerHTML = `
+      <h2>Settings</h2>
+      <div class="card">
+        <h3>Appearance</h3>
+        <div class="chips" role="radiogroup" aria-label="Theme">
+          ${[["system", "Match phone"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) => `<button class="chip ${th === v ? "on" : ""}" role="radio" aria-checked="${th === v}" data-theme-set="${v}">${l}</button>`).join("")}
+        </div>
+        <h3 style="margin-top:18px">Practice</h3>
+        <label class="toggle-row"><input type="checkbox" id="prefExplain" ${store.prefs.noExplain ? "" : "checked"}> <span>Show the explanation right after I answer<br><span class="muted small">Off: the right and wrong colors still show, but the explanation waits behind a button.</span></span></label>
+      </div>`;
+    app.querySelectorAll("[data-theme-set]").forEach((b) => b.addEventListener("click", () => {
+      store.prefs.theme = b.dataset.themeSet === "system" ? undefined : b.dataset.themeSet; save(); applyTheme(); renderSettings();
+    }));
+    app.querySelector("#prefExplain").addEventListener("change", (e) => { store.prefs.noExplain = !e.target.checked; save(); });
+  }
+
   function renderStats() {
     stopTimer();
     const bySubj = {};
@@ -1125,7 +1220,36 @@
     });
     const weak = Object.entries(byTopic).sort((x, y) => pct(x[1].correct, x[1].attempts) - pct(y[1].correct, y[1].attempts)).slice(0, 5);
 
+    const tot = tally(QUESTIONS);
+    const overall = tot.attempts ? pct(tot.correct, tot.attempts) : null;
+    const col = (p) => (p >= 75 ? "good" : p >= 50 ? "mid" : "low");
+    const R = 52, C = 2 * Math.PI * R;
+    const gauge = `<svg class="gauge" viewBox="0 0 140 140" role="img" aria-label="Overall accuracy ${overall === null ? "not yet available" : overall + " percent"}">
+        <circle cx="70" cy="70" r="${R}" class="g-bg"/>
+        ${overall === null ? "" : `<circle cx="70" cy="70" r="${R}" class="g-fg ${col(overall)}" stroke-dasharray="${(C * overall / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 70 70)"/>`}
+        <text x="70" y="74" text-anchor="middle" class="g-num">${overall === null ? "–" : overall + "%"}</text>
+        <text x="70" y="94" text-anchor="middle" class="g-lbl">accuracy</text></svg>`;
+    const msg = overall === null ? "Answer a few questions to see your accuracy." : overall >= 75 ? "Strong. Keep the review going." : overall >= 50 ? "Getting there. Work on the red and amber topics." : "Keep practicing. The weakest topics are below.";
+    const areaRows = [];
+    Object.keys(SUBJECTS).forEach((c) => {
+      const qs = QUESTIONS.filter((q) => q.subject === c);
+      (AREAS[c] || []).forEach(([a]) => { const sub = qs.filter((q) => areaOf(q) === a); const t = tally(sub); if (t.total) areaRows.push({ c, a, t }); });
+    });
+    const weakestArea = areaRows.filter((r) => r.t.attempts >= 3).sort((x, y) => pct(x.t.correct, x.t.attempts) - pct(y.t.correct, y.t.attempts))[0];
+
     app.innerHTML = `
+      <div class="card gauge-card">
+        ${gauge}
+        <div>
+          <strong>${tot.attempts} answers · ${tot.seen}/${tot.total} items covered</strong>
+          <p class="muted">${msg}</p>
+          ${weakestArea ? `<button class="btn" id="drillWeak">Drill my weakest: ${esc(weakestArea.a)} (${pct(weakestArea.t.correct, weakestArea.t.attempts)}%)</button>` : ""}
+        </div>
+      </div>
+      <div class="card">
+        <h2>Accuracy by topic area</h2>
+        ${areaRows.some((r) => r.t.attempts) ? areaRows.map((r) => { const p = r.t.attempts ? pct(r.t.correct, r.t.attempts) : 0; return `<div class="bar-row"><div class="bar-top"><span>${esc(r.a)} <span class="muted small">· ${r.c}</span></span><span>${accText(r.t)}</span></div><div class="bar"><div class="${r.t.attempts ? col(p) : ""}" style="width:${p}%"></div></div></div>`; }).join("") : `<p class="muted">No answers yet.</p>`}
+      </div>
       <div class="card">
         <h2>Progress by subject</h2>
         <table>
@@ -1150,9 +1274,11 @@
         </table>` : `<p class="muted">No sessions yet.</p>`}
         <div class="actions"><button class="btn ghost" id="reset">Reset progress</button></div>
       </div>`;
+    const dw = app.querySelector("#drillWeak");
+    if (dw) dw.addEventListener("click", () => { const w = weakestArea; startQuiz((q) => q.subject === w.c && areaOf(q) === w.a); });
     app.querySelector("#reset").addEventListener("click", (e) => {
       if (e.target.dataset.confirm) {
-        store = { attempts: {}, sessions: [], weekly: {}, daily: {}, board: {}, quest: null }; save(); renderStats();
+        store = { attempts: {}, sessions: [], weekly: {}, daily: {}, board: {}, quest: null, saved: store.saved, prefs: store.prefs }; save(); renderStats();
       } else {
         e.target.dataset.confirm = "1"; e.target.textContent = "Click again to erase all progress";
       }
@@ -1329,7 +1455,7 @@
 
   // ---------- nav ----------
   // Leaving a session keeps it saved; Home offers "Continue". The phone's Back button moves between screens.
-  const VIEWS = { home: renderHome, daily: renderDaily, board: renderBoard, hero: renderHero, quest: renderQuest, stats: renderStats, refs: renderRefs, unlock: renderUnlock, ...(window.EXTRA_VIEWS || {}) };
+  const VIEWS = { home: renderHome, daily: renderDaily, board: renderBoard, hero: renderHero, quest: renderQuest, stats: renderStats, saved: renderSaved, settings: renderSettings, refs: renderRefs, unlock: renderUnlock, ...(window.EXTRA_VIEWS || {}) };
   function pushView(v) {
     if (!history.state || history.state.v !== v) history.pushState({ v }, "");
     markNav(v);

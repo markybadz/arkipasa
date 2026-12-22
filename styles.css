@@ -11,10 +11,14 @@
   --bad-bg: #fdecea;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #12151b; --card: #1b2029; --ink: #e8ebf1; --muted: #98a2b3; --line: #2c3340;
     --accent: #f0a27a; --good: #5fd39a; --good-bg: #173326; --bad: #ff8a80; --bad-bg: #3a1d1b;
   }
+}
+:root[data-theme="dark"] {
+  --bg: #12151b; --card: #1b2029; --ink: #e8ebf1; --muted: #98a2b3; --line: #2c3340;
+  --accent: #f0a27a; --good: #5fd39a; --good-bg: #173326; --bad: #ff8a80; --bad-bg: #3a1d1b;
 }
 * { box-sizing: border-box; }
 body {
@@ -372,3 +376,25 @@ figure.diagram .accfill { fill: color-mix(in srgb, var(--accent) 22%, transparen
   .more-item { padding: 12px 14px; border: 1px solid var(--line); }
   .more-shade:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 25; background: rgba(0,0,0,.4); }
 }
+
+/* 1.2.0: saved questions, stats gauge, settings */
+.star-row { display: flex; justify-content: flex-end; margin: -4px 0 8px; }
+.star-btn { padding: 4px 12px; min-height: 36px; }
+.star-btn.on { background: var(--accent); color: var(--card); }
+.saved-table td { vertical-align: top; padding: 10px 6px; }
+.saved-table td:last-child { width: 1%; white-space: nowrap; }
+.gauge-card { display: flex; gap: 16px; align-items: center; }
+.gauge { width: 140px; height: 140px; flex: none; }
+.g-bg { fill: none; stroke: var(--line); stroke-width: 12; }
+.g-fg { fill: none; stroke-width: 12; stroke-linecap: round; stroke: var(--accent); }
+.g-fg.good { stroke: var(--good); } .g-fg.mid { stroke: #e0a100; } .g-fg.low { stroke: var(--bad); }
+.g-num { font-size: 30px; font-weight: 700; fill: var(--ink); }
+.g-lbl { font-size: 11px; fill: var(--muted); }
+.bar-row { margin: 10px 0; }
+.bar-top { display: flex; justify-content: space-between; gap: 8px; font-size: .92rem; }
+.bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+.bar > div { height: 100%; background: var(--line); }
+.bar > div.good { background: var(--good); } .bar > div.mid { background: #e0a100; } .bar > div.low { background: var(--bad); }
+.toggle-row { display: flex; gap: 12px; align-items: flex-start; margin-top: 8px; }
+.toggle-row input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
+@media (max-width: 480px) { .gauge-card { flex-direction: column; text-align: center; } }
