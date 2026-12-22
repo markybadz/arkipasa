@@ -172,7 +172,7 @@
     add("Zoning", `Building footprint is not more than ${f1(P.footprint)} m² (MACA ${f1(P.MACA)} m², buildable area ${f1(P.envelope)} m²).`, "computed");
     add("Zoning", `Total floor area is not more than ${f1(P.GFAmax)} m² (FLAR ${P.flar} × lot ${f1(P.TLA)} m²) and not more than ${P.maxStoreys} storeys.`, "computed");
     add("Zoning", `Every room in the program is on the plan, with an area within about 10% of the brief.`, "brief");
-    add("Zoning", `Open space shown: paved area (ISA) and unpaved planting area (USA) are both marked, and together they are at least the lot minus the footprint.`, "verify");
+    add("Zoning", `Open space shown: paved area (ISA) and unpaved planting area (USA) are both marked and add up to the lot minus the footprint. In the exam, read the minimum unpaved percentage for the zone from Table VIII.1.`, "verify");
     add("Zoning", `Lot lines, lot dimensions, north arrow and graphic scale are on the site plan.`, "practice");
     // Setbacks
     add("Setbacks", `Front setback of ${P.sb.front} m is dimensioned from the lot line to the building face.`, "brief");
@@ -293,7 +293,7 @@
         <table>
           <tr><td>Lot</td><td>${P.w} m wide × ${P.d} m deep = ${f1(P.TLA)} m² (TLA)</td></tr>
           <tr><td>Street</td><td>On the ${P.w} m side (front). The lot is flat.</td></tr>
-          <tr><td>Setbacks</td><td>Front ${P.sb.front} m · sides ${P.sb.side} m each · rear ${P.sb.rear} m</td></tr>
+          <tr><td>Setbacks</td><td>Front ${P.sb.front} m · sides ${P.sb.side} m each · rear ${P.sb.rear} m (given here; in the exam take yards and courts from the Rule VIII tables)</td></tr>
           <tr><td>PSO / FLAR</td><td>${P.pso} / ${P.flar}</td></tr>
           <tr><td>Height</td><td>Up to ${P.maxStoreys} storey${P.maxStoreys > 1 ? "s" : ""}</td></tr>
           <tr><td>Parking</td><td>${esc(T.parking.label)}; slot 2.40 m × 5.00 m</td></tr>
