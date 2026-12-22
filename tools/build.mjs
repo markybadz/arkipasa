@@ -72,7 +72,7 @@ const emitQuestions = (list) => list.map((q) => "  " + JSON.stringify(q)).join("
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(path.join(DIST, "data"), { recursive: true });
 const COPY = ["index.html", "app.js", "styles.css", "sw.js", "version.js", "manifest.webmanifest", "icons", "install", "privacy", "admin",
-  "data/gen-engine.js", "data/notes.js", "data/diagrams.js", "data/notes-view.js", "data/donate.js", "data/pro-loader.js", "assets/donate", "_headers"];
+  "data/gen-engine.js", "data/notes.js", "data/diagrams.js", "data/notes-view.js", "data/studio.js", "data/donate.js", "data/pro-loader.js", "assets/donate", "_headers"];
 for (const p of COPY) if (fs.existsSync(path.join(ROOT, p))) fs.cpSync(path.join(ROOT, p), path.join(DIST, p), { recursive: true });
 
 fs.writeFileSync(path.join(DIST, "data/questions.js"),

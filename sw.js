@@ -3,7 +3,7 @@ importScripts("version.js");
 const CACHE = "arkipasa-" + self.APP_VERSION;
 const SHELL = [
   "./", "index.html", "styles.css", "app.js", "version.js", "config.js",
-  "data/questions.js", "data/questions-web.js", "data/gen-engine.js", "data/generators.js", "data/notes.js", "data/diagrams.js", "data/notes-view.js", "data/donate.js", "data/pro-loader.js", "manifest.webmanifest",
+  "data/questions.js", "data/questions-web.js", "data/gen-engine.js", "data/generators.js", "data/notes.js", "data/diagrams.js", "data/notes-view.js", "data/studio.js", "data/donate.js", "data/pro-loader.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
 ];
 
